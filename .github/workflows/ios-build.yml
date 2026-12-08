@@ -1,0 +1,71 @@
+name: iOS 构建与模拟器截图
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 确认工具链版本
+        run: |
+          xcodebuild -version
+          xcodebuild -showdestinations -project /dev/null 2>/dev/null || true
+          xcrun simctl list devicetypes | grep -E "iPhone (15|16|SE)" | head -5
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: xcodegen generate
+
+      - name: 编译（模拟器目标，关闭签名）
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ItemTracker.xcodeproj \
+            -scheme ItemTracker \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO \
+            | tee build.log
+
+      - name: 装入模拟器并截图
+        run: |
+          set -e
+          UDID=""
+          for type in "iPhone 16" "iPhone 15" "iPhone SE (3rd generation)"; do
+            if UDID=$(xcrun simctl create "CI-Phone" "$type" "latest" 2>/dev/null); then
+              echo "使用机型: $type"
+              break
+            fi
+          done
+          test -n "$UDID" || { xcrun simctl list devicetypes; exit 1; }
+
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+          APP=$(find DerivedData/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
+          echo "应用包: $APP"
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.local.ItemTracker
+          sleep 12
+          xcrun simctl io "$UDID" screenshot screenshot.png
+          xcrun simctl terminate "$UDID" com.local.ItemTracker || true
+          xcrun simctl delete "$UDID"
+
+      - name: 上传截图与编译日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build
+          path: |
+            screenshot.png
+            build.log
+          if-no-files-found: warn

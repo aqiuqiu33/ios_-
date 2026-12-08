@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>物品记录 · 主要功能示意图</title>
+<style>
+  :root {
+    --accent: #007AFF;
+    --page: #F2F2F7;
+    --card: #FFFFFF;
+    --ink: #1C1C1E;
+    --sec: #8E8E93;
+    --ter: #C7C7CC;
+    --line: rgba(60, 60, 67, 0.12);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: 28px 24px 40px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #E7E9EE;
+    color: var(--ink);
+    display: flex;
+    gap: 26px;
+    justify-content: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .panel {
+    width: 300px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px 22px;
+    box-shadow: 0 6px 24px rgba(20, 30, 60, 0.08);
+  }
+  .panel h2 { font-size: 15px; margin: 0 0 4px; }
+  .panel .sub { font-size: 12px; color: var(--sec); margin: 0 0 16px; line-height: 1.6; }
+  .flow { font-size: 12.5px; line-height: 1.75; color: #4a4a4f; margin: 0 0 14px; padding-left: 12px; border-left: 3px solid var(--accent); }
+  .flow b { display: block; color: var(--ink); font-size: 13px; }
+  .map { font-size: 11.5px; color: var(--sec); line-height: 1.9; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .map span { color: var(--accent); }
+  .warn { font-size: 11.5px; color: #8a5a00; background: #FFF6E0; border-radius: 8px; padding: 9px 11px; line-height: 1.6; margin-top: 14px; }
+
+  .phone {
+    width: 390px;
+    height: 844px;
+    background: #0d0d10;
+    border-radius: 50px;
+    padding: 11px;
+    box-shadow: 0 24px 60px rgba(15, 25, 50, 0.28);
+    position: relative;
+    flex: 0 0 auto;
+  }
+  .screen-host {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: var(--page);
+    border-radius: 40px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .status {
+    height: 44px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 26px 0 30px;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--page);
+  }
+  .status .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); margin-right: 4px; opacity: .55; }
+  #viewport { position: relative; flex: 1 1 auto; overflow: hidden; }
+  .scroll { height: 100%; overflow-y: auto; overflow-x: hidden; padding-bottom: 96px; }
+  .scroll.no-tab { padding-bottom: 28px; }
+  .scroll::-webkit-scrollbar { width: 0; }
+
+  .big-title { font-size: 31px; font-weight: 700; padding: 4px 20px 10px; letter-spacing: .5px; }
+  .nav {
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    border-bottom: .5px solid var(--line);
+    background: rgba(242, 242, 247, .92);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .nav .title { font-size: 17px; font-weight: 600; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav button { font-size: 16px; color: var(--accent); background: none; border: 0; padding: 6px 4px; font-family: inherit; }
+  .nav .right { display: flex; gap: 16px; align-items: center; }
+  .nav .disabled { color: var(--ter); }
+  .icon-btn { font-size: 19px; line-height: 1; }
+
+  .pad { padding: 0 16px; }
+  .summary {
+    background: linear-gradient(135deg, #3A3A3E, #161619);
+    border-radius: 20px;
+    padding: 20px;
+    color: #fff;
+    margin-bottom: 14px;
+  }
+  .summary .lbl { font-size: 12px; color: rgba(255, 255, 255, .6); }
+  .summary .big { font-size: 32px; font-weight: 700; letter-spacing: -.5px; margin: 3px 0 16px; font-variant-numeric: tabular-nums; }
+  .summary .row { display: flex; }
+  .summary .cell { flex: 1; border-left: 1px solid rgba(255, 255, 255, .15); padding-left: 12px; }
+  .summary .cell:first-child { border-left: 0; padding-left: 0; }
+  .summary .cell i { display: block; font-style: normal; font-size: 11px; color: rgba(255, 255, 255, .55); margin-bottom: 3px; }
+  .summary .cell b { font-size: 14px; font-weight: 500; }
+
+  .search {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--card); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;
+  }
+  .search input { border: 0; outline: 0; flex: 1; font-size: 16px; background: none; font-family: inherit; }
+  .search svg { flex: 0 0 auto; }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 14px; margin: 0 -16px 0; padding-left: 16px; padding-right: 16px; }
+  .chips::-webkit-scrollbar { height: 0; }
+  .chip { font-size: 14px; padding: 7px 14px; border-radius: 999px; background: var(--card); color: var(--sec); border: 0; white-space: nowrap; font-family: inherit; }
+  .chip.on { background: var(--accent); color: #fff; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card-item { border-radius: var(--radius); padding: 10px; text-align: left; }
+  .thumb { height: 116px; border-radius: 12px; background: rgba(255, 255, 255, .62); display: flex; align-items: center; justify-content: center; font-size: 40px; margin-bottom: 8px; overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card-item .nm { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trow { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .mtag { font-size: 11px; line-height: 1; padding: 4px 7px; border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mtag.money { background: rgba(255, 255, 255, .86); color: var(--ink); font-weight: 600; }
+  .card-item .err { font-size: 11px; color: #FF3B30; }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .card h3 { margin: 0 0 12px; font-size: 16px; font-weight: 600; }
+  .kv { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 15px; }
+  .kv .v { color: var(--sec); font-variant-numeric: tabular-nums; }
+  .tagchip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 4px 9px; border-radius: 999px; }
+  .formula-box { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; background: var(--page); border-radius: 8px; padding: 10px; line-height: 1.5; word-break: break-all; }
+  .value-line { font-size: 12px; color: var(--sec); }
+  .value-now { font-size: 28px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+  .mini { display: flex; gap: 22px; margin-top: 12px; }
+  .mini i { display: block; font-style: normal; font-size: 11px; color: var(--sec); margin-bottom: 2px; }
+  .mini b { font-size: 14px; font-weight: 500; }
+
+  .hero { height: 240px; border-radius: var(--radius); background: var(--page); display: flex; align-items: center; justify-content: center; font-size: 76px; margin-bottom: 12px; }
+
+  .group { margin-bottom: 20px; }
+  .group > .glbl { font-size: 13px; color: var(--sec); padding: 0 4px 6px; }
+  .rows { background: var(--card); border-radius: 12px; overflow: hidden; }
+  .r { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; font-size: 16px; position: relative; }
+  .r + .r::before { content: ""; position: absolute; left: 14px; right: 0; top: 0; height: .5px; background: var(--line); }
+  .r input, .r textarea, .r select { border: 0; outline: 0; font-size: 16px; text-align: right; flex: 1; font-family: inherit; background: none; min-width: 0; }
+  .r textarea { text-align: left; resize: none; height: 62px; line-height: 1.5; }
+  .r select { text-align: right; text-align-last: right; width: auto; flex: 0 0 auto; }
+  .r .lab { flex: 0 0 auto; }
+  .r .tail { display: flex; align-items: center; gap: 6px; color: var(--sec); font-size: 15px; flex: 0 0 auto; }
+  .r button.pick { display: flex; align-items: center; gap: 6px; background: none; border: 0; font-family: inherit; font-size: 16px; }
+  .chev { color: var(--ter); font-size: 14px; }
+  .emoji { width: 40px; height: 40px; border-radius: 12px; background: var(--page); display: flex; align-items: center; justify-content: center; font-size: 22px; overflow: hidden; flex: 0 0 auto; }
+  .emoji img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .linkbtn { color: var(--accent); background: none; border: 0; font-size: 16px; font-family: inherit; }
+  .danger { color: #FF3B30; }
+  .save {
+    width: 100%; border: 0; border-radius: 14px; padding: 15px;
+    background: var(--accent); color: #fff; font-size: 17px; font-weight: 600; font-family: inherit;
+  }
+  .save.off { background: rgba(0, 122, 255, .4); }
+  .del-card { background: var(--card); border-radius: var(--radius); padding: 14px; text-align: center; color: #FF3B30; font-size: 16px; }
+
+  .vchips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; }
+  .vchips::-webkit-scrollbar { height: 0; }
+  .vchip { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--accent); background: rgba(0, 122, 255, .12); border: 0; padding: 6px 11px; border-radius: 999px; white-space: nowrap; }
+  details.guide { font-size: 13px; color: var(--sec); border-top: .5px solid var(--line); padding-top: 10px; }
+  details.guide summary { list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.guide summary::after { content: "›"; transform: rotate(90deg); color: var(--ter); font-size: 17px; }
+  details.guide[open] summary::after { transform: rotate(-90deg); }
+  .gl { display: flex; gap: 10px; padding: 5px 0; font-size: 12.5px; line-height: 1.45; }
+  .gl code { color: var(--accent); flex: 0 0 108px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; }
+
+  .donut { width: 170px; height: 170px; border-radius: 50%; margin: 0 auto; position: relative; }
+  .donut::after { content: ""; position: absolute; inset: 34px; border-radius: 50%; background: var(--card); }
+  .donut .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 2; }
+  .donut .mid i { font-style: normal; font-size: 12px; color: var(--sec); }
+  .donut .mid b { font-size: 20px; font-weight: 600; }
+  .legend { padding-top: 14px; }
+  .lg { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 15px; }
+  .lg .sq { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+  .lg .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lg .vl { font-variant-numeric: tabular-nums; font-size: 15px; }
+  .lg .pc { color: var(--ter); font-size: 12px; width: 46px; text-align: right; flex: 0 0 auto; }
+
+  .rank { background: var(--card); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
+  .rank h3 { margin: 0; padding: 14px 14px 6px; font-size: 16px; font-weight: 600; }
+  .rk { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-top: .5px solid var(--line); background: none; border-left: 0; border-right: 0; border-bottom: 0; width: 100%; font-family: inherit; text-align: left; }
+  .rk .sq { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex: 0 0 auto; }
+  .rk .mid { flex: 1; min-width: 0; }
+  .rk .mid b { display: block; font-size: 15px; font-weight: 500; }
+  .rk .mid i { font-style: normal; font-size: 12px; color: var(--sec); }
+  .rk .amt { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .rowitem { display: flex; align-items: center; gap: 12px; border-radius: var(--radius); padding: 12px; margin-bottom: 10px; text-align: left; width: 100%; border: 0; font-family: inherit; }
+  .rowitem .thumb { width: 54px; height: 54px; font-size: 22px; margin: 0; flex: 0 0 auto; }
+  .rowitem .mid { flex: 1; min-width: 0; }
+  .rowitem .mid > b { display: block; font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rowitem .trow { margin-top: 5px; }
+
+  .empty { text-align: center; color: var(--sec); font-size: 14px; padding: 56px 20px; }
+  .empty .em { display: block; font-size: 40px; margin-bottom: 10px; opacity: .45; }
+
+  .tabbar {
+    position: absolute; left: 11px; right: 11px; bottom: 11px; height: 74px;
+    background: rgba(249, 249, 249, .93); backdrop-filter: blur(20px);
+    border-top: .5px solid var(--line); border-radius: 0 0 40px 40px;
+    display: flex; align-items: flex-start; padding-top: 9px; z-index: 20;
+  }
+  .tabbar button { flex: 1; background: none; border: 0; font-size: 10px; color: var(--sec); font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tabbar button.on { color: var(--accent); }
+  .tabbar svg { width: 24px; height: 24px; }
+
+  .sheet { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; }
+  .sheet .back { position: absolute; inset: 0; background: rgba(0, 0, 0, .32); }
+  .sheet .body { position: relative; background: var(--page); border-radius: 20px 20px 40px 40px; max-height: 78%; overflow-y: auto; padding-bottom: 26px; }
+  .sheet .sh-nav { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; position: sticky; top: 0; background: rgba(242, 242, 247, .95); backdrop-filter: blur(12px); z-index: 2; }
+  .sheet .sh-nav .t { font-size: 16px; font-weight: 600; }
+  .swatch { width: 34px; height: 34px; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; justify-items: center; }
+  .icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .icons button { aspect-ratio: 1; border-radius: 10px; border: 0; font-size: 19px; background: var(--page); }
+  .icons button.on { background: var(--accent); }
+  .pickrow { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0; font-family: inherit; text-align: left; padding: 11px 14px; font-size: 16px; }
+  .pickrow .sq { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex: 0 0 auto; }
+  .pickrow .ck { margin-left: auto; color: var(--accent); font-weight: 700; }
+  .gfoot { font-size: 12px; color: var(--sec); padding: 8px 4px 0; line-height: 1.6; }
+  .toast { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); background: rgba(0,0,0,.82); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 10px; z-index: 60; }
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <h2>物品记录 · 主要功能</h2>
+  <p class="sub">这是按已写好的 SwiftUI 代码 1:1 还原的<b>交互原型</b>，布局、配色、文案与真实代码一致。公式引擎是同一套逻辑移植的，所以你在这里输入的公式<b>真的会计算</b>。</p>
+  <div class="flow"><b>① 登记资产</b>点首页右上角 + → 填名称、选分类、写公式 → 保存。公式非法时保存按钮不可点。</div>
+  <div class="flow"><b>② 自定义公式</b>变量 price / days / months / years / lifespan / rate，函数 min max clamp pow abs sqrt round floor ceil，边输入边算出今天的剩余价值。</div>
+  <div class="flow"><b>③ 分类统计</b>切到「统计」标签：环形图 + 占比 + 分类排行，点进分类看该类别下的物品。</div>
+  <div class="flow"><b>④ 分类管理</b>首页左上角齿轮：新建、改名、换颜色图标、删除（物品不丢，转为未分类）。</div>
+  <div class="warn">卡片底色按分类着色，时间标签跟分类同色、价值标签白底小字，两排分开。图片行支持真实上传（选本地照片，自动缩到长边 900），没照片时退回分类图标。数据是演示数据，刷新即重置。</div>
+</div>
+
+<div class="phone">
+  <div class="screen-host">
+    <div class="status">
+      <span>9:41</span>
+      <span style="font-size:11px;color:#8E8E93;letter-spacing:.3px">示意图 · 非真机运行</span>
+      <span><span class="dot"></span><span class="dot"></span><span class="dot"></span> ▂▄▆</span>
+    </div>
+    <div id="viewport"></div>
+    <div class="tabbar" id="tabbar"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>原型 ↔ 代码对应</h2>
+  <p class="sub">每个界面都能落到具体文件，改哪个界面就动哪个文件。</p>
+  <div class="map">
+    首页网格 <span>Views/HomeView.swift</span><br>
+    物品卡片 <span>Views/ItemCardView.swift</span><br>
+    深色资产卡 <span>Views/AssetSummaryCard.swift</span><br>
+    统计环形图 <span>Views/StatsView.swift</span><br>
+    分类列表 <span>Views/CategoryItemsView.swift</span><br>
+    添加/编辑表单 <span>Views/ItemEditorView.swift</span><br>
+    公式编辑器 <span>Views/FormulaEditor.swift</span><br>
+    分类选择与管理 <span>Views/TagPickerView.swift</span><br>
+    <br>
+    公式解析 <span>Formula/FormulaParser.swift</span><br>
+    公式求值 <span>Formula/FormulaEvaluator.swift</span><br>
+    分类聚合 <span>Models/AssetStatistics.swift</span><br>
+    图片落盘 <span>Storage/ImageStore.swift</span>
+  </div>
+  <div class="warn" style="background:#EAF2FF;color:#0b3d75">Swift 代码尚未编译过（本机 Windows 无 Xcode）。原型验证的是交互与信息架构，真机效果仍需 Mac 构建。</div>
+</div>
+
+<script>
+/* ---------- 公式引擎：与 FormulaParser / FormulaEvaluator 同一套逻辑 ---------- */
+const FN = {
+  min: { n: 2, f: a => Math.min(a[0], a[1]) },
+  max: { n: 2, f: a => Math.max(a[0], a[1]) },
+  pow: { n: 2, f: a => Math.pow(a[0], a[1]) },
+  clamp: { n: 3, f: a => Math.min(Math.max(a[0], a[1]), a[2]) },
+  abs: { n: 1, f: a => Math.abs(a[0]) },
+  sqrt: { n: 1, f: a => Math.sqrt(a[0]) },
+  round: { n: 1, f: a => Math.round(a[0]) },
+  floor: { n: 1, f: a => Math.floor(a[0]) },
+  ceil: { n: 1, f: a => Math.ceil(a[0]) }
+};
+const SYMBOLS = '+-*/%^(),'.split('');
+
+function normalize(src) {
+  let out = '';
+  for (const ch of src) {
+    const code = ch.codePointAt(0);
+    if (code >= 0xFF01 && code <= 0xFF5E) { out += String.fromCodePoint(code - 0xFEE0); continue; }
+    if (ch === '×') { out += '*'; continue; }
+    if (ch === '÷') { out += '/'; continue; }
+    if (ch === '−' || ch === '–' || ch === '—') { out += '-'; continue; }
+    out += ch;
+  }
+  return out;
+}
+
+function tokenize(src) {
+  const c = Array.from(src), t = [];
+  let i = 0;
+  const isDigit = x => x >= '0' && x <= '9';
+  const isAlpha = x => /[A-Za-z_]/.test(x);
+  while (i < c.length) {
+    const ch = c[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (isDigit(ch) || ch === '.') {
+      let text = '', dots = 0;
+      while (i < c.length && (isDigit(c[i]) || c[i] === '.')) { if (c[i] === '.') dots++; text += c[i++]; }
+      if (i < c.length && (c[i] === 'e' || c[i] === 'E')) {
+        let j = i + 1, ex = 'e';
+        if (j < c.length && (c[j] === '+' || c[j] === '-')) ex += c[j++];
+        let dg = '';
+        while (j < c.length && isDigit(c[j])) dg += c[j++];
+        if (dg) { text += ex + dg; i = j; }
+      }
+      if (dots > 1 || !isFinite(Number(text))) throw new Error('语法错误：无法识别的数字“' + text + '”');
+      t.push({ k: 'n', v: Number(text) });
+      continue;
+    }
+    if (isAlpha(ch)) {
+      let text = '';
+      while (i < c.length && /[A-Za-z0-9_]/.test(c[i])) text += c[i++];
+      t.push({ k: 'i', v: text });
+      continue;
+    }
+    if (SYMBOLS.includes(ch)) { t.push({ k: 's', v: ch }); i++; continue; }
+    throw new Error('语法错误：不支持的字符“' + ch + '”');
+  }
+  t.push({ k: 'end' });
+  return t;
+}
+
+function parse(src) {
+  const s = normalize(src);
+  if (!s.trim()) throw new Error('公式不能为空');
+  if (s.length > 500) throw new Error('公式过长');
+  const tk = tokenize(s);
+  let p = 0, depth = 0;
+  const cur = () => tk[p];
+  const isSym = c => cur().k === 's' && cur().v === c;
+
+  function additive() {
+    let l = mult();
+    while (cur().k === 's' && (cur().v === '+' || cur().v === '-')) { const o = cur().v; p++; l = { t: 'b', o, l, r: mult() }; }
+    return l;
+  }
+  function mult() {
+    let l = unary();
+    while (cur().k === 's' && ['*', '/', '%'].includes(cur().v)) { const o = cur().v; p++; l = { t: 'b', o, l, r: unary() }; }
+    return l;
+  }
+  function unary() {
+    if (cur().k === 's' && (cur().v === '-' || cur().v === '+')) { const o = cur().v; p++; const e = unary(); return o === '-' ? { t: 'neg', e } : e; }
+    return power();
+  }
+  function power() {
+    const b = primary();
+    if (isSym('^')) { p++; return { t: 'b', o: '^', l: b, r: unary() }; }
+    return b;
+  }
+  function primary() {
+    const c = cur();
+    if (c.k === 'n') { p++; return { t: 'n', v: c.v }; }
+    if (c.k === 'i') {
+      const name = c.v; p++;
+      if (!isSym('(')) return { t: 'v', name };
+      p++; if (++depth > 32) throw new Error('语法错误：公式嵌套过深');
+      const args = [];
+      if (!isSym(')')) { do { args.push(additive()); } while (isSym(',') && p++); }
+      if (!isSym(')')) throw new Error('语法错误：缺少右括号');
+      p++; depth--;
+      return { t: 'c', name, args };
+    }
+    if (c.k === 's' && c.v === '(') {
+      p++; if (++depth > 32) throw new Error('语法错误：公式嵌套过深');
+      const inner = additive();
+      if (!isSym(')')) throw new Error('语法错误：缺少右括号');
+      p++; depth--;
+      return inner;
+    }
+    if (c.k === 'end') throw new Error('语法错误：公式不完整');
+    throw new Error('语法错误：意外的符号“' + c.v + '”');
+  }
+
+  const ast = additive();
+  if (cur().k !== 'end') throw new Error('语法错误：无法解析“' + (cur().v ?? '结尾') + '”');
+  return ast;
+}
+
+function run(node, vars) {
+  switch (node.t) {
+    case 'n': return node.v;
+    case 'v':
+      if (!(node.name in vars)) throw new Error('未知的变量“' + node.name + '”');
+      return vars[node.name];
+    case 'neg': return -run(node.e, vars);
+    case 'b': {
+      const a = run(node.l, vars), b = run(node.r, vars);
+      return node.o === '+' ? a + b : node.o === '-' ? a - b : node.o === '*' ? a * b
+        : node.o === '/' ? a / b : node.o === '%' ? a % b : Math.pow(a, b);
+    }
+    case 'c': {
+      const fn = FN[node.name];
+      if (!fn) throw new Error('未知的函数“' + node.name + '”');
+      if (node.args.length !== fn.n) throw new Error('函数“' + node.name + '”需要 ' + fn.n + ' 个参数');
+      return fn.f(node.args.map(a => run(a, vars)));
+    }
+  }
+}
+
+function evaluate(src, vars) {
+  const v = run(parse(src), vars);
+  if (!isFinite(v)) throw new Error('计算结果无效（可能除以了 0）');
+  return v;
+}
+
+/* ---------- 数据 ---------- */
+const COLORS = { blue: '#007AFF', green: '#34C77B', orange: '#FF9500', purple: '#AF52DE', cyan: '#32ADE6', pink: '#FF63B1', indigo: '#5856D6', gray: '#8E8E93' };
+const ICONS = ['💻', '📱', '📷', '🎮', '🎧', '👕', '👜', '🏠', '🚗', '📚', '⭐', '🎁', '☕', '💊', '🏃', '🌿', '🎨', '🔧', '🔌', '🪑', '🧥', '📦'];
+const DEFAULT_FORMULA = 'max(price * rate, price * (1 - days / lifespan))';
+
+let tags = [
+  { id: 'g1', name: '数码', color: 'blue', icon: '💻' },
+  { id: 'g2', name: '家电', color: 'cyan', icon: '🔌' },
+  { id: 'g3', name: '家具', color: 'orange', icon: '🪑' },
+  { id: 'g4', name: '服饰', color: 'pink', icon: '👕' },
+  { id: 'g5', name: '交通', color: 'green', icon: '🚗' },
+  { id: 'g6', name: '收藏', color: 'purple', icon: '⭐' }
+];
+
+let items = [
+  { id: 'i1', name: 'MacBook Pro 14', emoji: '💻', tagId: 'g1', purchasePrice: 18999, purchaseDate: '2024-03-18', lifespanDays: 1095, residualRate: 0.15, formula: DEFAULT_FORMULA, note: '主力开发机，AppleCare+ 到 2027 年。' },
+  { id: 'i2', name: 'iPhone 16 Pro', emoji: '📱', tagId: 'g1', purchasePrice: 8999, purchaseDate: '2025-09-20', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, note: '' },
+  { id: 'i3', name: '索尼 A7M4', emoji: '📷', tagId: 'g6', purchasePrice: 16999, purchaseDate: '2023-06-01', lifespanDays: 1825, residualRate: 0.3, formula: DEFAULT_FORMULA, note: '快门数 2 万出头。' },
+  { id: 'i4', name: '戴森 V12', emoji: '🧹', tagId: 'g2', purchasePrice: 3290, purchaseDate: '2025-01-10', lifespanDays: 1825, residualRate: 0.1, formula: 'max(0, price * (1 - days / lifespan))', note: '' },
+  { id: 'i5', name: '人体工学椅', emoji: '🪑', tagId: 'g3', purchasePrice: 9800, purchaseDate: '2023-11-02', lifespanDays: 3650, residualRate: 0.1, formula: DEFAULT_FORMULA, note: '久坐救星，12 年质保。' },
+  { id: 'i6', name: '始祖鸟冲锋衣', emoji: '🧥', image: 'assets/jacket.png', tagId: 'g4', purchasePrice: 5800, purchaseDate: '2025-10-05', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, note: '' },
+  { id: 'i7', name: 'Model 3', emoji: '🚗', tagId: 'g5', purchasePrice: 259000, purchaseDate: '2022-08-15', lifespanDays: 3650, residualRate: 0.25, formula: 'price * pow(1 - rate, years)', note: '按年折旧率 25% 估算。' },
+  { id: 'i8', name: 'Switch OLED', emoji: '🎮', tagId: null, purchasePrice: 2099, purchaseDate: '2024-12-24', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, note: '' }
+];
+
+/* ---------- 计算 ---------- */
+const NOW = new Date();
+const tagOf = it => tags.find(t => t.id === it.tagId) || null;
+const catName = it => tagOf(it)?.name || '未分类';
+const catColor = it => COLORS[tagOf(it)?.color || 'gray'];
+const catIcon = it => tagOf(it)?.icon || '📦';
+
+function varsOf(it, at = NOW) {
+  const days = Math.max(0, (at - new Date(it.purchaseDate)) / 86400000);
+  return { price: +it.purchasePrice, days, months: days / 30.4375, years: days / 365.25, lifespan: Math.max(+it.lifespanDays || 1, 1), rate: +it.residualRate };
+}
+function valueOf(it, at = NOW) {
+  try { return evaluate(it.formula, varsOf(it, at)); } catch { return null; }
+}
+function usedDays(it) { return Math.max(0, Math.floor((NOW - new Date(it.purchaseDate)) / 86400000)); }
+function dailyOf(it) { const d = (NOW - new Date(it.purchaseDate)) / 86400000; return d >= 1 ? it.purchasePrice / d : null; }
+
+function totals(list) {
+  let r = 0, p = 0;
+  for (const it of list) { r += valueOf(it) ?? 0; p += +it.purchasePrice; }
+  return { remaining: r, purchase: p, count: list.length, depreciated: p - r };
+}
+function categories(list) {
+  const map = new Map();
+  for (const it of list) {
+    const k = catName(it);
+    const cur = map.get(k) || { name: k, color: catColor(it), icon: catIcon(it), remaining: 0, purchase: 0, count: 0 };
+    cur.remaining += valueOf(it) ?? 0; cur.purchase += +it.purchasePrice; cur.count++;
+    map.set(k, cur);
+  }
+  const total = totals(list).remaining;
+  return [...map.values()].map(c => ({ ...c, share: total > 0 ? c.remaining / total : 0 }))
+    .sort((a, b) => b.remaining - a.remaining);
+}
+
+const money = n => n.toLocaleString('zh-CN', { style: 'currency', currency: 'CNY' });
+const compact = n => {
+  const v = Math.round(n * 100) / 100;
+  return Math.abs(v) >= 10000 ? (v / 10000).toFixed(1).replace(/\.0$/, '') + '万' : v.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+};
+const pct = n => (n * 100).toFixed(1).replace(/\.0$/, '') + '%';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const dateText = iso => new Date(iso).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/* ---------- 导航状态 ---------- */
+let stack = [{ s: 'home' }];
+let sheet = null;
+let filter = null;
+let search = '';
+let draft = null;
+let tab = 'home';
+
+function push(s, arg) { stack.push({ s, arg }); render(); }
+function pop() { if (stack.length > 1) { stack.pop(); render(); } }
+function goTab(t) { tab = t; stack = [{ s: t }]; sheet = null; render(); }
+
+const PRESETS = [
+  ['直线折旧（保底残值）', DEFAULT_FORMULA],
+  ['余额递减', 'price * pow(1 - rate, years)'],
+  ['线性归零', 'max(0, price * (1 - days / lifespan))'],
+  ['固定残值', 'price * rate']
+];
+
+/* ---------- 片段 ---------- */
+function summaryCard(list) {
+  const t = totals(list);
+  return `<div class="summary">
+    <div class="lbl">总资产价值(元)</div>
+    <div class="big">${money(t.remaining)}</div>
+    <div class="row">
+      <div class="cell"><i>总投入</i><b>${compact(t.purchase)}</b></div>
+      <div class="cell"><i>已折旧</i><b>${compact(t.depreciated)}</b></div>
+      <div class="cell"><i>物品数</i><b>${t.count} 件</b></div>
+    </div>
+  </div>`;
+}
+
+function tagChip(name, color, icon) {
+  return `<span class="tagchip" style="color:${color};background:${color}26">${icon} ${esc(name)}</span>`;
+}
+
+/* 缩略图：优先真实照片，其次图标 */
+function thumbHtml(it, fallback) {
+  if (it.image) return `<img src="${it.image}" alt="">`;
+  return it.emoji || fallback || catIcon(it);
+}
+
+/* 卡片上的两排标签：第一排购买时间（跟随分类色），第二排剩余价值 */
+function tagsHtml(it) {
+  const color = catColor(it);
+  const v = valueOf(it);
+  const date = `<span class="mtag" style="color:#fff;background:${color}">${dateText(it.purchaseDate)}</span>`;
+  const price = v === null
+    ? `<span class="mtag" style="color:#fff;background:#FF3B30">公式有误</span>`
+    : `<span class="mtag money">${money(v)}</span>`;
+  return `<div class="trow">${date}</div><div class="trow">${price}</div>`;
+}
+
+/* ---------- 首页 ---------- */
+function screenHome() {
+  const cats = [...new Set(items.map(catName))];
+  const visible = items.filter(it =>
+    (!filter || catName(it) === filter) &&
+    (!search.trim() || it.name.toLowerCase().includes(search.trim().toLowerCase()))
+  );
+  return `<div class="scroll">
+    <div class="nav" style="border-bottom:0;background:transparent;position:sticky">
+      <button class="icon-btn" data-act="settings">⚙️</button>
+      <div></div>
+      <button class="icon-btn" data-act="add">＋</button>
+    </div>
+    <div class="big-title">我的资产</div>
+    <div class="pad">
+      ${summaryCard(items)}
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C7C7CC" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>
+        <input id="q" placeholder="搜索物品" value="${esc(search)}">
+      </div>
+      ${cats.length ? `<div class="chips">
+        <button class="chip ${!filter ? 'on' : ''}" data-act="filter" data-v="">全部</button>
+        ${cats.map(c => `<button class="chip ${filter === c ? 'on' : ''}" data-act="filter" data-v="${esc(c)}">${esc(c)}</button>`).join('')}
+      </div>` : ''}
+      <div id="grid">${gridHtml(visible)}</div>
+    </div>
+  </div>`;
+}
+
+function gridHtml(list) {
+  if (!list.length) return `<div class="empty"><span class="em">📦</span>没有符合条件的物品</div>`;
+  return `<div class="grid">${list.map(it =>
+    `<div class="card-item" style="background:${catColor(it)}2B" data-act="detail" data-id="${it.id}">
+      <div class="thumb">${thumbHtml(it)}</div>
+      <div class="nm">${esc(it.name)}</div>
+      ${tagsHtml(it)}
+    </div>`).join('')}</div>`;
+}
+
+/* ---------- 详情 ---------- */
+function screenDetail(id) {
+  const it = items.find(x => x.id === id);
+  if (!it) return `<div class="scroll no-tab"><div class="nav"><button data-act="back">‹ 返回</button><div class="title">物品</div><div></div></div></div>`;
+  const v = valueOf(it);
+  return `<div class="scroll no-tab">
+    <div class="nav">
+      <button data-act="back">‹</button>
+      <div class="title">${esc(it.name)}</div>
+      <div class="right"><button data-act="edit" data-id="${it.id}">编辑</button></div>
+    </div>
+    <div class="pad" style="padding-top:14px">
+      <div class="hero" style="background:${catColor(it)}2B">${thumbHtml(it)}</div>
+      <div class="card">
+        <div class="value-line">当前剩余价值</div>
+        ${v === null ? `<div style="color:#FF3B30;font-size:15px;margin-top:4px">${esc(errText(it))}</div>` : `<div class="value-now">${money(v)}</div>`}
+        <div class="mini">
+          <div><i>已折旧</i><b>${money(it.purchasePrice - (v ?? 0))}</b></div>
+          <div><i>日均成本</i><b>${dailyOf(it) === null ? '—' : money(dailyOf(it))}</b></div>
+          <div><i>残值率</i><b>${pct(it.residualRate)}</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>物品信息</h3>
+        <div class="kv"><span>分类</span>${tagChip(catName(it), catColor(it), catIcon(it))}</div>
+        <div class="kv"><span>购入价</span><span class="v">${money(it.purchasePrice)}</span></div>
+        <div class="kv"><span>购入日期</span><span class="v">${dateText(it.purchaseDate)}</span></div>
+        <div class="kv"><span>已用天数</span><span class="v">${usedDays(it)} 天</span></div>
+        <div class="kv"><span>预计寿命</span><span class="v">${it.lifespanDays} 天</span></div>
+        <div style="margin-top:8px">
+          <div class="value-line" style="margin-bottom:6px">价值公式</div>
+          <div class="formula-box">${esc(it.formula)}</div>
+        </div>
+        ${it.note ? `<div style="margin-top:12px"><div class="value-line" style="margin-bottom:6px">备注</div><div style="font-size:15px;line-height:1.5">${esc(it.note)}</div></div>` : ''}
+      </div>
+      <div class="del-card" data-act="del" data-id="${it.id}">删除这件物品</div>
+    </div>
+  </div>`;
+}
+
+function errText(it) {
+  try { evaluate(it.formula, varsOf(it)); return '公式有误'; } catch (e) { return e.message; }
+}
+
+/* ---------- 编辑 ---------- */
+function screenEditor(id) {
+  if (!draft) {
+    const src = id ? items.find(x => x.id === id) : null;
+    draft = src ? { ...src } : {
+      id: 'i' + Date.now(), name: '', emoji: '', image: null, tagId: null, purchasePrice: 0,
+      purchaseDate: new Date().toISOString().slice(0, 10), lifespanDays: 365,
+      residualRate: 0.1, formula: DEFAULT_FORMULA, note: ''
+    };
+    draft.isNew = !src;
+  }
+  const unit = draft.lifespanDays % 365 === 0 && draft.lifespanDays >= 365 ? 'year'
+    : draft.lifespanDays % 30 === 0 ? 'month' : 'day';
+  const unitDays = { day: 1, month: 30.4375, year: 365.25 }[unit];
+  const err = (() => { try { evaluate(draft.formula, varsOf(draft)); return null; } catch (e) { return e.message; } })();
+  const val = err ? null : evaluate(draft.formula, varsOf(draft));
+  const ok = draft.name.trim() && !err;
+
+  return `<div class="scroll no-tab">
+    <div class="nav">
+      <button data-act="cancel">取消</button>
+      <div class="title">${draft.isNew ? '添加物品' : '编辑物品'}</div>
+      <div class="right"><button class="${ok ? '' : 'disabled'}" data-act="save">保存</button></div>
+    </div>
+    <div class="pad" style="padding-top:16px">
+      <div class="group">
+        <div class="glbl">基础信息</div>
+        <div class="rows">
+          <div class="r"><span class="lab">资产名称</span><input data-f="name" value="${esc(draft.name)}" placeholder="请输入"></div>
+          <div class="r"><span class="lab">分类</span><button class="pick" data-act="pickTag">
+            ${tagChip(catName(draft), catColor(draft), catIcon(draft))}<span class="chev">›</span></button></div>
+          <div class="r"><span class="lab">图片</span><div class="tail">
+            <div class="emoji">${thumbHtml(draft)}</div>
+            <button class="linkbtn" data-act="upload">上传照片</button>
+            <button class="linkbtn" data-act="pickEmoji">选图标</button>
+            ${(draft.image || draft.emoji) ? '<button class="linkbtn" data-act="clearImg">移除</button>' : ''}
+          </div></div>
+          <input type="file" id="fileIn" accept="image/*" style="display:none">
+        </div>
+        <div class="gfoot">服饰、收藏这类外观差异大的物品建议上传实物照片，卡片缩略图会直接显示照片而不只是图标。</div>
+      </div>
+
+      <div class="group">
+        <div class="glbl">购入信息</div>
+        <div class="rows">
+          <div class="r"><span class="lab">购入价格</span><input data-f="price" type="number" inputmode="decimal" step="0.01" value="${draft.purchasePrice}"></div>
+          <div class="r"><span class="lab">购入日期</span><input data-f="date" type="date" value="${draft.purchaseDate}" max="2026-12-08"></div>
+          <div class="r"><span class="lab">预计寿命</span><input data-f="life" type="number" inputmode="decimal" step="0.1" value="${(draft.lifespanDays / unitDays).toFixed(draft.lifespanDays % unitDays ? 1 : 0)}">
+            <select data-f="unit"><option value="day">天</option><option value="month" ${unit === 'month' ? 'selected' : ''}>月</option><option value="year" ${unit === 'year' ? 'selected' : ''}>年</option></select></div>
+          <div class="r"><span class="lab">残值率</span><input data-f="rate" type="number" inputmode="decimal" step="0.1" value="${(draft.residualRate * 100).toFixed(1)}"><span class="tail">%</span></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="glbl">价值公式</div>
+        <div class="rows" style="padding:14px">
+          <textarea data-f="formula" spellcheck="false" style="width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px">${esc(draft.formula)}</textarea>
+          <div class="vchips" style="margin-top:10px">
+            ${['price', 'days', 'months', 'years', 'lifespan', 'rate'].map(v => `<button class="vchip" data-act="var" data-v="${v}">${v}</button>`).join('')}
+          </div>
+          <select data-f="preset" style="width:100%;text-align:left;text-align-last:left;color:#3a3a3c;font-size:15px;background:none;border:0;padding:4px 0 12px">
+            <option value="">套用常用公式…</option>
+            ${PRESETS.map(p => `<option value="${esc(p[1])}">${p[0]}</option>`).join('')}
+          </select>
+          <div style="border-top:.5px solid var(--line);padding-top:12px" id="fprev">
+            ${err ? `<div style="color:#FF3B30;font-size:13px">${esc(err)}</div>`
+              : `<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;color:var(--sec)">按今天计算</span><span style="font-size:17px;font-weight:600;color:var(--accent)">${money(val)}</span></div>`}
+          </div>
+          <details class="guide" style="margin-top:12px">
+            <summary>可用变量与函数</summary>
+            <div style="padding-top:10px">
+              ${[['price', '购买时花的钱'], ['days', '购入日到今天的天数，含小数'], ['months', '已用天数 ÷ 30.44'], ['years', '已用天数 ÷ 365.25'], ['lifespan', '预计能使用多少天'], ['rate', '残值率，0.1 表示 10%']]
+          .map(r => `<div class="gl"><code>${r[0]}</code><span>${r[1]}</span></div>`).join('')}
+              ${[['min(a, b)', '两个数中较小的'], ['max(a, b)', '两个数中较大的'], ['clamp(x, 低, 高)', '把 x 限制在区间内'], ['pow(a, b)', 'a 的 b 次方'], ['abs / sqrt', '绝对值 / 平方根'], ['round / floor / ceil', '四舍五入 / 向下取整 / 向上取整'], ['+ - * / % ^', '加减乘除、取余、乘方']]
+          .map(r => `<div class="gl"><code>${r[0]}</code><span>${r[1]}</span></div>`).join('')}
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="glbl">备注</div>
+        <div class="rows" style="padding:6px 14px"><textarea data-f="note" placeholder="记录这件物品的故事">${esc(draft.note)}</textarea></div>
+      </div>
+
+      <button class="save ${ok ? '' : 'off'}" data-act="save" ${ok ? '' : 'disabled'}>保存</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- 统计 ---------- */
+function screenStats() {
+  const cats = categories(items);
+  const t = totals(items);
+  if (!cats.length) {
+    return `<div class="scroll"><div class="big-title" style="padding-top:14px">分类统计</div><div class="pad">
+      ${summaryCard(items)}<div class="card"><h3>分类统计</h3><div style="font-size:13px;color:var(--sec);line-height:1.6">添加物品并选择分类后，这里会显示各类别的价值占比。</div></div></div></div>`;
+  }
+  let acc = 0;
+  const stops = cats.map(c => {
+    const a = acc / t.remaining * 360; acc += c.remaining;
+    return `${c.color} ${a}deg ${acc / t.remaining * 360}deg`;
+  }).join(',');
+
+  return `<div class="scroll">
+    <div class="big-title" style="padding-top:14px">分类统计</div>
+    <div class="pad">
+      ${summaryCard(items)}
+      <div class="card">
+        <h3>价值分布</h3>
+        <div class="donut" style="background:conic-gradient(${stops})">
+          <div class="mid"><i>元</i><b>${compact(t.remaining)}</b></div>
+        </div>
+        <div class="legend">
+          ${cats.map(c => `<div class="lg"><span class="sq" style="background:${c.color}"></span><span class="nm">${esc(c.name)}</span><span class="vl">${compact(c.remaining)}</span><span class="pc">${pct(c.share)}</span></div>`).join('')}
+        </div>
+      </div>
+      <div class="rank">
+        <h3>分类排行</h3>
+        ${cats.map(c => `<button class="rk" data-act="cat" data-v="${esc(c.name)}">
+          <div class="sq" style="background:${c.color}26">${c.icon}</div>
+          <div class="mid"><b>${esc(c.name)}</b><i>${c.count} 件 · 占比 ${pct(c.share)}</i></div>
+          <div class="amt">${money(c.remaining)}</div>
+        </button>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function screenCategory(name) {
+  const list = items.filter(it => catName(it) === name);
+  const v = list.reduce((s, it) => s + (valueOf(it) ?? 0), 0);
+  const p = list.reduce((s, it) => s + +it.purchasePrice, 0);
+  return `<div class="scroll no-tab">
+    <div class="nav"><button data-act="back">‹</button><div class="title">${esc(name)}</div><div></div></div>
+    <div class="pad" style="padding-top:16px">
+      <div class="card">
+        <div class="value-line">当前价值</div>
+        <div class="value-now" style="color:var(--ink)">${money(v)}</div>
+        <div class="value-line" style="margin-top:4px">${list.length} 件物品 · 总投入 ${money(p)}</div>
+      </div>
+      ${list.map(it =>
+        `<button class="rowitem" style="background:${catColor(it)}2B" data-act="detail" data-id="${it.id}">
+          <div class="thumb">${thumbHtml(it)}</div>
+          <div class="mid"><b>${esc(it.name)}</b>${tagsHtml(it)}</div>
+        </button>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ---------- 浮层 ---------- */
+function sheetSettings() {
+  return `<div class="sh-nav">
+    <div style="width:44px"></div><div class="t">分类管理</div>
+    <button class="linkbtn" data-act="closeSheet">完成</button>
+  </div>
+  <div class="pad" style="padding-top:8px">
+    <div class="rows">
+      ${tags.map(t => {
+        const n = items.filter(i => i.tagId === t.id).length;
+        return `<div class="r">
+          <div class="tail"><div class="sq" style="background:${COLORS[t.color]}26;width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px">${t.icon}</div></div>
+          <div style="flex:1;margin-left:12px"><div style="font-size:16px">${esc(t.name)}</div><div style="font-size:12px;color:var(--sec)">${n} 件物品</div></div>
+          <button class="linkbtn" data-act="editTag" data-id="${t.id}">编辑</button>
+          <button class="linkbtn danger" data-act="delTag" data-id="${t.id}">删除</button>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="margin-top:14px"><button class="linkbtn" data-act="newTag">＋ 新建分类</button></div>
+    <div class="gfoot">删除分类不会删除物品，这些物品会变成「未分类」。点击分类可以改名、换颜色和图标。</div>
+  </div>`;
+}
+
+function sheetTagPicker() {
+  const cur = draft?.tagId || null;
+  return `<div class="sh-nav">
+    <button class="linkbtn" data-act="closeSheet">关闭</button><div class="t">选择分类</div>
+    <button class="icon-btn" data-act="newTag">＋</button>
+  </div>
+  <div class="pad" style="padding-top:4px">
+    <div class="rows" style="margin-bottom:14px">
+      <button class="pickrow" data-act="setTag" data-id="">
+        <div class="sq" style="background:#8E8E9326">📦</div>未分类${!cur ? '<span class="ck">✓</span>' : ''}
+      </button>
+    </div>
+    <div class="glbl" style="font-size:13px;color:var(--sec);padding:0 4px 6px">已有分类</div>
+    <div class="rows">
+      ${tags.map(t => `<button class="pickrow" data-act="setTag" data-id="${t.id}">
+        <div class="sq" style="background:${COLORS[t.color]}26">${t.icon}</div>${esc(t.name)}${t.id === cur ? '<span class="ck">✓</span>' : ''}
+      </button>`).join('')}
+    </div>
+  </div>`;
+}
+
+function sheetTagForm(id) {
+  const t = id ? tags.find(x => x.id === id) : null;
+  const d = tagDraft || (tagDraft = { name: '', color: 'blue', icon: '💻' });
+  if (id && tagDraft.for !== id) { tagDraft = { for: id, name: t.name, color: t.color, icon: t.icon }; }
+  const dd = tagDraft;
+  return `<div class="sh-nav">
+    <button class="linkbtn" data-act="closeSheet">取消</button><div class="t">${id ? '编辑分类' : '新建分类'}</div>
+    <div style="width:44px"></div>
+  </div>
+  <div class="pad" style="padding-top:8px">
+    <div class="glbl" style="font-size:13px;color:var(--sec);padding:0 4px 6px">名称</div>
+    <div class="rows" style="margin-bottom:16px"><div class="r"><input data-tf="name" value="${esc(dd.name)}" placeholder="如：数码"></div></div>
+    <div class="glbl" style="font-size:13px;color:var(--sec);padding:0 4px 6px">颜色</div>
+    <div class="rows" style="padding:14px;margin-bottom:16px"><div class="swatches">
+      ${Object.keys(COLORS).map(k => `<button class="swatch" data-tc="${k}" style="background:${COLORS[k]}">${k === dd.color ? '✓' : ''}</button>`).join('')}
+    </div></div>
+    <div class="glbl" style="font-size:13px;color:var(--sec);padding:0 4px 6px">图标</div>
+    <div class="rows" style="padding:14px;margin-bottom:16px"><div class="icons">
+      ${ICONS.map(i => `<button data-ti="${i}" class="${i === dd.icon ? 'on' : ''}">${i}</button>`).join('')}
+    </div></div>
+    <div class="glbl" style="font-size:13px;color:var(--sec);padding:0 4px 6px">预览</div>
+    <div class="rows" style="padding:16px;display:flex;justify-content:center;margin-bottom:18px">
+      ${tagChip(dd.name.trim() || '分类名', COLORS[dd.color], dd.icon)}
+    </div>
+    <button class="save ${dd.name.trim() ? '' : 'off'}" data-act="saveTag" ${dd.name.trim() ? '' : 'disabled'}>保存</button>
+  </div>`;
+}
+
+let tagDraft = null;
+
+function sheetEmoji() {
+  return `<div class="sh-nav"><button class="linkbtn" data-act="closeSheet">取消</button><div class="t">选择图片</div><div style="width:44px"></div></div>
+  <div class="pad" style="padding-top:6px">
+    <div class="gfoot" style="padding:0 0 12px">真实 App 这里调用系统相册选图，压缩后存入沙盒；原型用图标代替。</div>
+    <div class="rows" style="padding:14px"><div class="icons">
+      ${['💻', '📱', '📷', '🎮', '🎧', '👕', '👜', '🏠', '🚗', '📚', '⭐', '🎁', '☕', '💊', '🏃', '🌿', '🎨', '🔧', '🔌', '🪑', '🧥', '🧹', '📺', '⌚'].map(e => `<button data-emoji="${e}">${e}</button>`).join('')}
+    </div></div>
+  </div>`;
+}
+
+/* ---------- 渲染 ---------- */
+const TAB_ICONS = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>',
+  stats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 9 9h-9V3z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15V3.5z" fill="currentColor" stroke="none" opacity=".35"/></svg>'
+};
+
+function render() {
+  const top = stack[stack.length - 1];
+  const vp = document.getElementById('viewport');
+  const html = {
+    home: screenHome, detail: screenDetail, editor: screenEditor,
+    stats: screenStats, category: screenCategory
+  }[top.s](top.arg);
+  vp.innerHTML = html + (sheet ? `<div class="sheet"><div class="back" data-act="closeSheet"></div><div class="body">${sheet}</div></div>` : '');
+
+  const bar = document.getElementById('tabbar');
+  const showTab = top.s === 'home' || top.s === 'stats';
+  bar.style.display = showTab ? 'flex' : 'none';
+  bar.innerHTML = Object.keys(TAB_ICONS).map(k =>
+    `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${TAB_ICONS[k]}<span>${k === 'home' ? '物品' : '统计'}</span></button>`).join('');
+}
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.querySelector('.screen-host').appendChild(t);
+  setTimeout(() => t.remove(), 1600);
+}
+
+function refreshFormulaPreview() {
+  const box = document.getElementById('fprev');
+  if (!box) return;
+  try {
+    const v = evaluate(draft.formula, varsOf(draft));
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;color:var(--sec)">按今天计算</span><span style="font-size:17px;font-weight:600;color:var(--accent)">${money(v)}</span></div>`;
+  } catch (e) {
+    box.innerHTML = `<div style="color:#FF3B30;font-size:13px">${esc(e.message)}</div>`;
+  }
+  const ok = draft.name.trim() && !(() => { try { evaluate(draft.formula, varsOf(draft)); return false; } catch { return true; } })();
+  document.querySelectorAll('[data-act="save"]').forEach(b => {
+    if (b.tagName === 'BUTTON') { b.disabled = !ok; b.classList.toggle('off', !ok); }
+  });
+  document.querySelectorAll('.nav [data-act="save"]').forEach(b => b.classList.toggle('disabled', !ok));
+}
+
+/* ---------- 事件 ---------- */
+document.body.addEventListener('click', e => {
+  const tabBtn = e.target.closest('[data-tab]');
+  if (tabBtn) { goTab(tabBtn.dataset.tab); draft = null; return; }
+
+  const el = e.target.closest('[data-act]');
+  if (el) {
+    const act = el.dataset.act, id = el.dataset.id, v = el.dataset.v;
+    switch (act) {
+      case 'add': draft = null; push('editor', null); return;
+      case 'edit': draft = null; push('editor', id); return;
+      case 'detail': push('detail', id); return;
+      case 'back': pop(); return;
+      case 'cancel': draft = null; pop(); return;
+      case 'save': commitDraft(); return;
+      case 'del': if (confirm('确定删除这件物品吗？')) { items = items.filter(x => x.id !== id); draft = null; pop(); pop(); render(); } return;
+      case 'filter': filter = v || null; render(); return;
+      case 'cat': push('category', v); return;
+      case 'settings': sheet = sheetSettings(); render(); return;
+      case 'pickTag': sheet = sheetTagPicker(); render(); return;
+      case 'pickEmoji': sheet = sheetEmoji(); render(); return;
+      case 'clearImg': draft.emoji = ''; draft.image = null; render(); return;
+      case 'upload': document.getElementById('fileIn').click(); return;
+      case 'setTag': draft.tagId = id || null; sheet = null; render(); return;
+      case 'newTag': tagDraft = null; sheet = sheetTagForm(null); render(); return;
+      case 'editTag': tagDraft = null; sheet = sheetTagForm(id); render(); return;
+      case 'delTag': {
+        const t = tags.find(x => x.id === id);
+        if (confirm(`删除分类「${t.name}」？该分类下的物品会变为未分类。`)) {
+          tags = tags.filter(x => x.id !== id);
+          items.forEach(i => { if (i.tagId === id) i.tagId = null; });
+          sheet = sheetSettings(); render();
+        }
+        return;
+      }
+      case 'saveTag': {
+        const name = tagDraft.name.trim();
+        if (!name) return;
+        if (tags.some(t => t.name === name && t.id !== tagDraft.for)) { toast('已经有同名分类了'); return; }
+        if (tagDraft.for) {
+          const t = tags.find(x => x.id === tagDraft.for);
+          t.name = name; t.color = tagDraft.color; t.icon = tagDraft.icon;
+        } else {
+          const t = { id: 'g' + Date.now(), name, color: tagDraft.color, icon: tagDraft.icon };
+          tags.push(t);
+          if (draft) draft.tagId = t.id;
+        }
+        tagDraft = null;
+        sheet = draft ? null : sheetSettings();
+        render();
+        return;
+      }
+      case 'var':
+        draft.formula += v;
+        render();
+        document.querySelector('[data-f="formula"]').focus();
+        return;
+      case 'closeSheet': sheet = null; render(); return;
+    }
+    return;
+  }
+
+  const sw = e.target.closest('[data-tc]');
+  if (sw) { tagDraft.color = sw.dataset.tc; render(); return; }
+  const ti = e.target.closest('[data-ti]');
+  if (ti) { tagDraft.icon = ti.dataset.ti; render(); return; }
+  const em = e.target.closest('[data-emoji]');
+  if (em) { draft.emoji = em.dataset.emoji; sheet = null; render(); return; }
+});
+
+document.body.addEventListener('input', e => {
+  const f = e.target.dataset.f;
+  if (f && draft) {
+    const raw = e.target.value;
+    if (f === 'name') draft.name = raw;
+    if (f === 'note') draft.note = raw;
+    if (f === 'price') draft.purchasePrice = Number(raw) || 0;
+    if (f === 'date') draft.purchaseDate = raw;
+    if (f === 'rate') draft.residualRate = (Number(raw) || 0) / 100;
+    if (f === 'life') {
+      const u = document.querySelector('[data-f="unit"]').value;
+      const days = { day: 1, month: 30.4375, year: 365.25 }[u];
+      draft.lifespanDays = Math.max(1, Math.round((Number(raw) || 0) * days));
+    }
+    if (f === 'formula') draft.formula = raw;
+    refreshFormulaPreview();
+    return;
+  }
+  if (e.target.dataset.tf === 'name') { tagDraft.name = e.target.value;
+    const b = document.querySelector('[data-act="saveTag"]');
+    if (b) { b.disabled = !e.target.value.trim(); b.classList.toggle('off', !e.target.value.trim()); }
+    const pv = document.querySelector('.sheet .rows:last-of-type');
+    return; }
+  if (e.target.id === 'q') {
+    search = e.target.value;
+    const list = items.filter(it => (!filter || catName(it) === filter) && (!search.trim() || it.name.toLowerCase().includes(search.trim().toLowerCase())));
+    document.getElementById('grid').innerHTML = gridHtml(list);
+  }
+});
+
+/* 上传照片：读文件后按最长边 900 缩放，和真实 App 里 ImageStore 的压缩落盘同一思路 */
+function readImage(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * scale);
+      cv.height = Math.round(img.height * scale);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      draft.image = cv.toDataURL('image/jpeg', 0.82);
+      draft.emoji = '';
+      render();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.body.addEventListener('change', e => {
+  if (e.target.id === 'fileIn') {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (file && draft) readImage(file);
+    return;
+  }
+  if (!draft) return;
+  const UNIT_DAYS = { day: 1, month: 30.4375, year: 365.25 };
+  if (e.target.dataset.f === 'unit') {
+    const days = UNIT_DAYS[e.target.value];
+    const shown = Number(document.querySelector('[data-f="life"]').value) || 0;
+    draft.lifespanDays = Math.max(1, Math.round(shown * days));
+    document.querySelector('[data-f="life"]').value = +(draft.lifespanDays / days).toFixed(draft.lifespanDays % days ? 1 : 0);
+    refreshFormulaPreview();
+    return;
+  }
+  if (e.target.dataset.f === 'life') { refreshFormulaPreview(); return; }
+  if (e.target.dataset.f === 'preset' && e.target.value) {
+    draft.formula = e.target.value;
+    render();
+  }
+});
+
+function commitDraft() {
+  if (!draft || !draft.name.trim()) return;
+  try { evaluate(draft.formula, varsOf(draft)); } catch { return; }
+  const clean = { ...draft };
+  delete clean.isNew;
+  const at = items.findIndex(x => x.id === clean.id);
+  if (at >= 0) items[at] = clean; else items.unshift(clean);
+  draft = null;
+  pop();
+  if (stack[stack.length - 1].s !== 'home' && stack[stack.length - 1].s !== 'stats') pop();
+  render();
+  toast('已保存');
+}
+
+render();
+</script>
+</body>
+</html>
