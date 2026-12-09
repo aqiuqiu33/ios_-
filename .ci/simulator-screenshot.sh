@@ -1,74 +1,83 @@
 #!/usr/bin/env bash
-# 在 CI 上把 .app 装进模拟器并截图。机型和运行时都从 simctl 实时探测，不做硬编码假设。
+# 在 CI 上把 .app 装进模拟器并截图。机型不硬编码：优先复用 runner 已有的 iPhone 模拟器，
+# 没有再让 simctl 自己挑运行时新建。
 set -uo pipefail
 
 BUNDLE_ID="com.local.ItemTracker"
 PRODUCT_DIR="DerivedData/Build/Products/Debug-iphonesimulator"
 
-echo "== Xcode 版本 =="
+echo "== Xcode =="
 xcodebuild -version
 
-echo "== 可用运行时 =="
-xcrun simctl list runtimes
+echo "== iOS 运行时 =="
+xcrun simctl list runtimes | grep -iA2 "== iOS" | head -10
 
-SELECTION=$(python3 - "$PRODUCT_DIR" <<'PY'
+TARGET=$(python3 - <<'PY' 2>&1
 import json, re, subprocess, sys
 
-def json_list(kind):
-    return json.loads(subprocess.check_output(["xcrun", "simctl", "list", "-j", kind]))
+def simctl_json(*args):
+    return json.loads(subprocess.check_output(["xcrun", "simctl", "list", "-j", *args]))
 
-runtimes = [r for r in json_list("runtimes")["runtimes"]
-            if r.get("isAvailable") and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")]
-if not runtimes:
-    sys.exit("没有找到可用的 iOS 模拟器运行时")
+def vkey(text):
+    return [int(x) for x in re.findall(r"\d+", text)[:4]] or [0]
 
-def version_key(r):
-    return [int(x) for x in re.findall(r"\d+", r.get("version", "0"))[:3]] or [0]
-
-runtimes.sort(key=version_key, reverse=True)
-
-devicetypes = json_list("devicetypes")["devicetypes"]
-for runtime in runtimes:
-    candidates = [d for d in devicetypes
-                  if d["name"].startswith("iPhone") and runtime["identifier"] in d.get("supportedRuntimes", [])]
-    if not candidates:
+groups = simctl_json("devices").get("devices", {})
+ready = []
+for runtime, devices in groups.items():
+    if "SimRuntime.iOS-" not in runtime:
         continue
+    for device in devices:
+        if device.get("isAvailable") and device.get("name", "").startswith("iPhone"):
+            ready.append((vkey(runtime), device["name"], device["udid"]))
 
-    def score(d):
-        digits = re.findall(r"\d+", d["name"])
-        return (0 if "Pro" in d["name"] else 1, -max((int(x) for x in digits), default=0), d["name"])
+if ready:
+    ready.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    print("EXIST\t%s\t%s" % (ready[1], ready[2]))
+    sys.exit(0)
 
-    candidates.sort(key=score)
-    print(runtime["identifier"])
-    print(candidates[0]["identifier"])
-    break
-else:
-    sys.exit("所有 iOS 运行时下都找不到 iPhone 机型")
+types = simctl_json("devicetypes").get("devicetypes", {})
+names = [entry["name"]
+         for entries in types.values()
+         for entry in entries
+         if entry.get("name", "").startswith("iPhone")]
+if not names:
+    sys.exit("模拟器列表里找不到任何 iPhone 机型")
+names.sort(key=vkey, reverse=True)
+print("CREATE\t%s" % names[0])
 PY
 )
 
-if test $? -ne 0 || test -z "$SELECTION"; then
-  echo "探测模拟器机型失败"
-  xcrun simctl list devicetypes
-  exit 1
+if test $? -ne 0 || test -z "$TARGET"; then
+  echo "!! 探测异常，退回直接新建：${TARGET:-（无输出）}"
+  DEVICE=$(xcrun simctl list devicetypes 2>/dev/null | grep -oE "iPhone [0-9]+" | sort -u -t' ' -k2,2n | tail -1)
+  TARGET="CREATE	${DEVICE:-iPhone 15}"
 fi
 
-RUNTIME=$(echo "$SELECTION" | sed -n '1p')
-DEVICETYPE=$(echo "$SELECTION" | sed -n '2p')
-echo "运行时: $RUNTIME"
-echo "机型: $DEVICETYPE"
+TARGET=$(printf '%s\n' "$TARGET" | tail -1)
+MODE=$(printf '%s' "$TARGET" | cut -f1)
+DEVICE=$(printf '%s' "$TARGET" | cut -f2)
+CREATED=0
 
-UDID=$(xcrun simctl create "CI-Phone" "$DEVICETYPE" "$RUNTIME") || exit 1
-echo "模拟器: $UDID"
-trap 'xcrun simctl delete "$UDID" >/dev/null 2>&1 || true' EXIT
+if test "$MODE" = "EXIST"; then
+  UDID=$(printf '%s' "$TARGET" | cut -f3)
+  echo "复用已有模拟器: $DEVICE ($UDID)"
+else
+  echo "新建模拟器: $DEVICE"
+  UDID=$(xcrun simctl create "CI-Phone" "$DEVICE") || exit 1
+  CREATED=1
+fi
 
-xcrun simctl boot "$UDID" || exit 1
+if test "$CREATED" = "1"; then
+  trap 'xcrun simctl delete "$UDID" >/dev/null 2>&1 || true' EXIT
+fi
+
+xcrun simctl boot "$UDID" 2>/dev/null || echo "（已在运行，跳过 boot）"
 xcrun simctl bootstatus "$UDID" -b || exit 1
 
 APP=$(find "$PRODUCT_DIR" -maxdepth 1 -name '*.app' | head -1)
 if test -z "$APP"; then
-  echo "编译产物里没找到 .app"
-  ls -la "$PRODUCT_DIR"
+  echo "!! 编译产物里没有 .app"
+  ls "$PRODUCT_DIR" | head -20
   exit 1
 fi
 echo "应用包: $APP"
@@ -79,10 +88,12 @@ shoot() {
   local tag="$1"
   shift
   xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
-  if ! xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@"; then
-    echo "启动失败: $tag"
+  local launched
+  launched=$(xcrun simctl launch "$UDID" "$BUNDLE_ID" "$@" 2>&1) || {
+    echo "!! 启动失败 ($tag): $launched"
     return 1
-  fi
+  }
+  echo "进程 $tag: $launched"
   sleep 15
   xcrun simctl io "$UDID" screenshot "screenshot-$tag.png" || return 1
   echo "已截图: screenshot-$tag.png"
@@ -93,6 +104,9 @@ shoot home -ItemTrackerDemoData || FAIL=1
 shoot stats -ItemTrackerDemoData -ItemTrackerTab stats || FAIL=1
 
 xcrun simctl spawn "$UDID" log show --style compact --last 3m \
-  --predicate "process == \"ItemTracker\"" > app-log.txt 2>/dev/null || true
+  --predicate 'process == "ItemTracker"' > app-log.txt 2>/dev/null || true
 
+echo "== 结果 =="
+ls -la screenshot-*.png 2>/dev/null || echo "没有生成截图"
+test "$FAIL" = "0" || echo "!! 截图步骤有失败项"
 exit $FAIL
