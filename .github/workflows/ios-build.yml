@@ -54,7 +54,7 @@ jobs:
           APP=$(find DerivedData/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
           echo "应用包: $APP"
           xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" com.local.ItemTracker
+          xcrun simctl launch "$UDID" com.local.ItemTracker -ItemTrackerDemoData
           sleep 12
           xcrun simctl io "$UDID" screenshot screenshot.png
           xcrun simctl terminate "$UDID" com.local.ItemTracker || true

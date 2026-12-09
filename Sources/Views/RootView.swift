@@ -14,6 +14,7 @@ struct RootView: View {
         }
         .task {
             TagSeeder.seedIfNeeded(in: modelContext)
+            DemoSeeder.seedIfNeeded(in: modelContext)
         }
     }
 }
