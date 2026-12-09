@@ -41,55 +41,40 @@ jobs:
 
       - name: 装入模拟器并截图
         run: |
-          set -e
-          UDID=""
-          for type in "iPhone 16" "iPhone 15" "iPhone SE (3rd generation)"; do
-            if UDID=$(xcrun simctl create "CI-Phone" "$type" "latest" 2>/dev/null); then
-              echo "使用机型: $type"
-              break
-            fi
-          done
-          test -n "$UDID" || { xcrun simctl list devicetypes; exit 1; }
+          set -o pipefail
+          bash .ci/simulator-screenshot.sh 2>&1 | tee sim.log
 
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
-
-          APP=$(find DerivedData/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' | head -1)
-          echo "应用包: $APP"
-          xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" com.local.ItemTracker -ItemTrackerDemoData
-          sleep 12
-          xcrun simctl io "$UDID" screenshot screenshot.png
-          xcrun simctl terminate "$UDID" com.local.ItemTracker || true
-          xcrun simctl delete "$UDID"
-
-      - name: 失败时把编译报告推回仓库
+      - name: 失败时把报告推回仓库
         if: failure()
         run: |
           set -e
-          if test -f build.log; then
-            SRC=build.log
-          else
-            SRC=/dev/null
-          fi
+          touch build.log sim.log
           mkdir -p .ci
+          ERRORS=$(grep -E "error:" build.log | sort -u | head -60 || true)
+          SIM=$(tail -60 sim.log || true)
           {
-            echo "# CI 编译报告"
+            echo "# CI 报告"
             echo ""
             echo "- 提交: \`$GITHUB_SHA\`"
             echo "- 分支: \`$GITHUB_REF_NAME\`"
             echo "- 运行: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo ""
-            echo "## error 行"
+            echo "## 编译 error 行"
             echo ""
             echo '```'
-            grep -E "error:" "$SRC" | sort -u | head -100 || true
+            echo "${ERRORS:-（编译阶段没有 error）}"
             echo '```'
             echo ""
-            echo "## 日志尾部"
+            echo "## 模拟器步骤日志尾部"
             echo ""
             echo '```'
-            tail -80 "$SRC" || true
+            echo "${SIM:-（模拟器步骤没有输出）}"
+            echo '```'
+            echo ""
+            echo "## 编译日志尾部"
+            echo ""
+            echo '```'
+            tail -40 build.log || true
             echo '```'
           } > .ci/build-report.md
 
@@ -99,12 +84,15 @@ jobs:
           git commit -q -m "CI 编译报告 [skip ci]"
           git push -q "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
 
-      - name: 上传截图与编译日志
+      - name: 上传截图与日志
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ios-build
           path: |
-            screenshot.png
+            screenshot-home.png
+            screenshot-stats.png
+            app-log.txt
             build.log
+            sim.log
           if-no-files-found: warn
