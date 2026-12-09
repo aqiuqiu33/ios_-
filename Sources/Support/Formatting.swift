@@ -9,7 +9,8 @@ extension Double {
     var compactCurrencyText: String {
         let rounded = (self * 100).rounded() / 100
         if abs(rounded) >= 10_000 {
-            return "\(rounded / 10_000).formatted(.number.precision(.fractionLength(0...1)))万"
+            let wan = (rounded / 10_000).formatted(.number.precision(.fractionLength(0...1)))
+            return "\(wan)万"
         }
         return rounded.formatted(.number.precision(.fractionLength(0...2)))
     }
