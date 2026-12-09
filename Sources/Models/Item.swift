@@ -11,6 +11,7 @@ final class Item {
     var residualRate: Double
     var formula: String
     var note: String
+    var floorPrice: Double?
     var createdAt: Date
     var updatedAt: Date
     var tag: Tag?
@@ -24,6 +25,7 @@ final class Item {
         residualRate: Double = 0.1,
         formula: String = FormulaPreset.straightLine.expression,
         note: String = "",
+        floorPrice: Double? = nil,
         tag: Tag? = nil
     ) {
         self.name = name
@@ -34,6 +36,7 @@ final class Item {
         self.residualRate = residualRate
         self.formula = formula
         self.note = note
+        self.floorPrice = floorPrice
         self.tag = tag
         self.createdAt = .now
         self.updatedAt = .now
@@ -56,7 +59,7 @@ extension Item {
 
     var dailyCost: Double? {
         guard usedDays >= 1 else { return nil }
-        return purchasePrice / usedDays
+        return (purchasePrice / usedDays).roundedToCents
     }
 
     var categoryName: String {
@@ -68,7 +71,16 @@ extension Item {
     }
 
     func remainingValue(at date: Date = .now) -> Double? {
-        try? FormulaEvaluator.evaluate(formula, variables: formulaInput.variables(at: date))
+        guard let value = try? FormulaEvaluator.evaluate(formula, variables: formulaInput.variables(at: date)) else {
+            return nil
+        }
+        return value.roundedToCents
+    }
+
+    /// 剩余价值衰减到预期底价（含）就该提醒更换了；没填底价或公式算不出值时不提醒
+    func hasReachedFloor(at date: Date = .now) -> Bool {
+        guard let floorPrice, let value = remainingValue(at: date) else { return false }
+        return value <= floorPrice
     }
 
     var formulaError: FormulaError? {

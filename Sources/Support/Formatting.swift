@@ -2,17 +2,22 @@ import Foundation
 import SwiftUI
 
 extension Double {
+    /// 所有金额统一保留两位小数，避免合计值随浮点误差漂移
+    var roundedToCents: Double {
+        (self * 100).rounded() / 100
+    }
+
     var currencyText: String {
-        formatted(.currency(code: "CNY"))
+        "￥" + roundedToCents.formatted(.number.precision(.fractionLength(2)))
     }
 
     var compactCurrencyText: String {
-        let rounded = (self * 100).rounded() / 100
+        let rounded = roundedToCents
         if abs(rounded) >= 10_000 {
-            let wan = (rounded / 10_000).formatted(.number.precision(.fractionLength(0...1)))
-            return "\(wan)万"
+            let wan = (rounded / 10_000).roundedToCents
+            return "￥" + wan.formatted(.number.precision(.fractionLength(2))) + "万"
         }
-        return rounded.formatted(.number.precision(.fractionLength(0...2)))
+        return "￥" + rounded.formatted(.number.precision(.fractionLength(2)))
     }
 
     var percentText: String {

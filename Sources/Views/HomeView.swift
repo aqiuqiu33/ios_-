@@ -10,6 +10,11 @@ struct HomeView: View {
     @State private var isPresentingEditor = false
     @State private var isPresentingSettings = false
     @State private var editingItem: Item?
+    @State private var pendingFloorItems: [Item] = []
+    @State private var alertedIDs: Set<PersistentIdentifier> = []
+
+    /// CI 截图用：带上它就不弹底价提醒，免得挡住首页
+    private static let suppressFloorAlertArgument = "-ItemTrackerSuppressFloorAlert"
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -116,6 +121,13 @@ struct HomeView: View {
                     TagManageView()
                 }
             }
+            .alert("到底价提醒", isPresented: floorAlertPresented, presenting: pendingFloorItems.first) { _ in
+                Button("知道了", role: .cancel) {}
+            } message: { item in
+                Text("您的\(item.name)物品已到预期底价，要更换啦！！")
+            }
+            .task { refreshFloorAlerts() }
+            .onChange(of: items.count) { _, _ in refreshFloorAlerts() }
         }
     }
 
@@ -163,6 +175,29 @@ struct HomeView: View {
                 .background(isSelected ? AppTheme.accent : AppTheme.card, in: Capsule())
         }
         .buttonStyle(.plain)
+    }
+
+    private var floorAlertPresented: Binding<Bool> {
+        Binding(
+            get: { !pendingFloorItems.isEmpty },
+            set: { isPresented in
+                guard !isPresented, !pendingFloorItems.isEmpty else { return }
+                // 等当前弹窗收干净再排下一个，否则连续弹窗时第二个不会出现
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    if !pendingFloorItems.isEmpty {
+                        pendingFloorItems.removeFirst()
+                    }
+                }
+            }
+        )
+    }
+
+    private func refreshFloorAlerts() {
+        guard !ProcessInfo.processInfo.arguments.contains(Self.suppressFloorAlertArgument) else { return }
+        let fresh = items.filter { $0.hasReachedFloor() && !alertedIDs.contains($0.persistentModelID) }
+        guard !fresh.isEmpty else { return }
+        alertedIDs.formUnion(fresh.map(\.persistentModelID))
+        pendingFloorItems.append(contentsOf: fresh)
     }
 
     private func delete(_ item: Item) {

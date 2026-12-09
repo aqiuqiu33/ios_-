@@ -135,7 +135,7 @@
   .card-item .nm { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .trow { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
   .mtag { font-size: 11px; line-height: 1; padding: 4px 7px; border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .mtag.money { background: rgba(255, 255, 255, .86); color: var(--ink); font-weight: 600; }
+  .mtag.money { background: #34C77B; color: #fff; font-weight: 600; }
   .card-item .err { font-size: 11px; color: #FF3B30; }
 
   .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
@@ -240,6 +240,11 @@
   .pickrow .ck { margin-left: auto; color: var(--accent); font-weight: 700; }
   .gfoot { font-size: 12px; color: var(--sec); padding: 8px 4px 0; line-height: 1.6; }
   .toast { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); background: rgba(0,0,0,.82); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 10px; z-index: 60; }
+  .falert-mask { position: absolute; inset: 0; background: rgba(0,0,0,.32); display: flex; align-items: center; justify-content: center; z-index: 80; }
+  .falert { width: 272px; background: rgba(250,250,252,.97); border-radius: 14px; text-align: center; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.25); }
+  .falert .ft { font-size: 17px; font-weight: 600; padding: 20px 16px 6px; }
+  .falert .fm { font-size: 13px; color: #3a3a3c; line-height: 1.5; padding: 0 16px 18px; }
+  .falert .fb { border-top: .5px solid rgba(60,60,67,.29); padding: 11px 0; font-size: 17px; color: #007AFF; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -251,6 +256,7 @@
   <div class="flow"><b>② 自定义公式</b>变量 price / days / months / years / lifespan / rate，函数 min max clamp pow abs sqrt round floor ceil，边输入边算出今天的剩余价值。</div>
   <div class="flow"><b>③ 分类统计</b>切到「统计」标签：环形图 + 占比 + 分类排行，点进分类看该类别下的物品。</div>
   <div class="flow"><b>④ 分类管理</b>首页左上角齿轮：新建、改名、换颜色图标、删除（物品不丢，转为未分类）。</div>
+  <div class="flow"><b>⑤ 底价提醒</b>编辑物品时填「预期底价」，剩余价值衰减到该值（含）时打开 App 会弹窗提醒更换。</div>
   <div class="warn">卡片底色按分类着色，时间标签跟分类同色、价值标签白底小字，两排分开。图片行支持真实上传（选本地照片，自动缩到长边 900），没照片时退回分类图标。数据是演示数据，刷新即重置。</div>
 </div>
 
@@ -452,11 +458,11 @@ let items = [
   { id: 'i1', name: 'MacBook Pro 14', emoji: '💻', tagId: 'g1', purchasePrice: 18999, purchaseDate: '2024-03-18', lifespanDays: 1095, residualRate: 0.15, formula: DEFAULT_FORMULA, note: '主力开发机，AppleCare+ 到 2027 年。' },
   { id: 'i2', name: 'iPhone 16 Pro', emoji: '📱', tagId: 'g1', purchasePrice: 8999, purchaseDate: '2025-09-20', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, note: '' },
   { id: 'i3', name: '索尼 A7M4', emoji: '📷', tagId: 'g6', purchasePrice: 16999, purchaseDate: '2023-06-01', lifespanDays: 1825, residualRate: 0.3, formula: DEFAULT_FORMULA, note: '快门数 2 万出头。' },
-  { id: 'i4', name: '戴森 V12', emoji: '🧹', tagId: 'g2', purchasePrice: 3290, purchaseDate: '2025-01-10', lifespanDays: 1825, residualRate: 0.1, formula: 'max(0, price * (1 - days / lifespan))', note: '' },
+  { id: 'i4', name: '戴森 V12', emoji: '🧹', tagId: 'g2', purchasePrice: 3290, purchaseDate: '2025-01-10', lifespanDays: 1825, residualRate: 0.1, formula: 'max(0, price * (1 - days / lifespan))', floorPrice: 2500, note: '' },
   { id: 'i5', name: '人体工学椅', emoji: '🪑', tagId: 'g3', purchasePrice: 9800, purchaseDate: '2023-11-02', lifespanDays: 3650, residualRate: 0.1, formula: DEFAULT_FORMULA, note: '久坐救星，12 年质保。' },
   { id: 'i6', name: '始祖鸟冲锋衣', emoji: '🧥', image: 'assets/jacket.png', tagId: 'g4', purchasePrice: 5800, purchaseDate: '2025-10-05', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, note: '' },
   { id: 'i7', name: 'Model 3', emoji: '🚗', tagId: 'g5', purchasePrice: 259000, purchaseDate: '2022-08-15', lifespanDays: 3650, residualRate: 0.25, formula: 'price * pow(1 - rate, years)', note: '按年折旧率 25% 估算。' },
-  { id: 'i8', name: 'Switch OLED', emoji: '🎮', tagId: null, purchasePrice: 2099, purchaseDate: '2024-12-24', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, note: '' }
+  { id: 'i8', name: 'Switch OLED', emoji: '🎮', tagId: null, purchasePrice: 2099, purchaseDate: '2024-12-24', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, floorPrice: 500, note: '' }
 ];
 
 /* ---------- 计算 ---------- */
@@ -471,15 +477,25 @@ function varsOf(it, at = NOW) {
   return { price: +it.purchasePrice, days, months: days / 30.4375, years: days / 365.25, lifespan: Math.max(+it.lifespanDays || 1, 1), rate: +it.residualRate };
 }
 function valueOf(it, at = NOW) {
-  try { return evaluate(it.formula, varsOf(it, at)); } catch { return null; }
+  try { return Math.round(evaluate(it.formula, varsOf(it, at)) * 100) / 100; } catch { return null; }
 }
 function usedDays(it) { return Math.max(0, Math.floor((NOW - new Date(it.purchaseDate)) / 86400000)); }
-function dailyOf(it) { const d = (NOW - new Date(it.purchaseDate)) / 86400000; return d >= 1 ? it.purchasePrice / d : null; }
+function dailyOf(it) { const d = (NOW - new Date(it.purchaseDate)) / 86400000; return d >= 1 ? Math.round(it.purchasePrice / d * 100) / 100 : null; }
+function hasFloor(it) {
+  const f = it.floorPrice;
+  return !(f === null || f === undefined || f === '' || Number.isNaN(+f));
+}
+function reachedFloor(it) {
+  if (!hasFloor(it)) return false;
+  const v = valueOf(it);
+  return v !== null && v <= +it.floorPrice;
+}
 
 function totals(list) {
   let r = 0, p = 0;
   for (const it of list) { r += valueOf(it) ?? 0; p += +it.purchasePrice; }
-  return { remaining: r, purchase: p, count: list.length, depreciated: p - r };
+  const remaining = Math.round(r * 100) / 100, purchase = Math.round(p * 100) / 100;
+  return { remaining, purchase, count: list.length, depreciated: Math.round((purchase - remaining) * 100) / 100 };
 }
 function categories(list) {
   const map = new Map();
@@ -490,14 +506,18 @@ function categories(list) {
     map.set(k, cur);
   }
   const total = totals(list).remaining;
-  return [...map.values()].map(c => ({ ...c, share: total > 0 ? c.remaining / total : 0 }))
-    .sort((a, b) => b.remaining - a.remaining);
+  return [...map.values()].map(c => ({
+    ...c,
+    remaining: Math.round(c.remaining * 100) / 100,
+    purchase: Math.round(c.purchase * 100) / 100,
+    share: total > 0 ? c.remaining / total : 0
+  })).sort((a, b) => b.remaining - a.remaining);
 }
 
-const money = n => n.toLocaleString('zh-CN', { style: 'currency', currency: 'CNY' });
+const money = n => '￥' + (Math.round(n * 100) / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const compact = n => {
   const v = Math.round(n * 100) / 100;
-  return Math.abs(v) >= 10000 ? (v / 10000).toFixed(1).replace(/\.0$/, '') + '万' : v.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+  return Math.abs(v) >= 10000 ? '￥' + (Math.round(v / 10000 * 100) / 100).toFixed(2) + '万' : money(v);
 };
 const pct = n => (n * 100).toFixed(1).replace(/\.0$/, '') + '%';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -625,6 +645,7 @@ function screenDetail(id) {
         <div class="kv"><span>购入日期</span><span class="v">${dateText(it.purchaseDate)}</span></div>
         <div class="kv"><span>已用天数</span><span class="v">${usedDays(it)} 天</span></div>
         <div class="kv"><span>预计寿命</span><span class="v">${it.lifespanDays} 天</span></div>
+        ${hasFloor(it) ? `<div class="kv"><span>预期底价</span><span class="v">${reachedFloor(it) ? '<span class="mtag" style="color:#fff;background:#FF3B30;margin-right:6px">已到底价</span>' : ''}${money(+it.floorPrice)}</span></div>` : ''}
         <div style="margin-top:8px">
           <div class="value-line" style="margin-bottom:6px">价值公式</div>
           <div class="formula-box">${esc(it.formula)}</div>
@@ -647,7 +668,7 @@ function screenEditor(id) {
     draft = src ? { ...src } : {
       id: 'i' + Date.now(), name: '', emoji: '', image: null, tagId: null, purchasePrice: 0,
       purchaseDate: new Date().toISOString().slice(0, 10), lifespanDays: 365,
-      residualRate: 0.1, formula: DEFAULT_FORMULA, note: ''
+      residualRate: 0.1, formula: DEFAULT_FORMULA, floorPrice: null, note: ''
     };
     draft.isNew = !src;
   }
@@ -690,7 +711,9 @@ function screenEditor(id) {
           <div class="r"><span class="lab">预计寿命</span><input data-f="life" type="number" inputmode="decimal" step="0.1" value="${(draft.lifespanDays / unitDays).toFixed(draft.lifespanDays % unitDays ? 1 : 0)}">
             <select data-f="unit"><option value="day">天</option><option value="month" ${unit === 'month' ? 'selected' : ''}>月</option><option value="year" ${unit === 'year' ? 'selected' : ''}>年</option></select></div>
           <div class="r"><span class="lab">残值率</span><input data-f="rate" type="number" inputmode="decimal" step="0.1" value="${(draft.residualRate * 100).toFixed(1)}"><span class="tail">%</span></div>
+          <div class="r"><span class="lab">预期底价</span><input data-f="floor" type="number" inputmode="decimal" step="0.01" placeholder="不填则不提醒" value="${hasFloor(draft) ? draft.floorPrice : ''}"></div>
         </div>
+        <div class="gfoot">剩余价值衰减到底价（含）时，打开 App 会弹窗提醒该更换了。</div>
       </div>
 
       <div class="group">
@@ -977,6 +1000,7 @@ document.body.addEventListener('click', e => {
         document.querySelector('[data-f="formula"]').focus();
         return;
       case 'closeSheet': sheet = null; render(); return;
+      case 'floorOk': presentFloorAlert(); return;
     }
     return;
   }
@@ -995,9 +1019,10 @@ document.body.addEventListener('input', e => {
     const raw = e.target.value;
     if (f === 'name') draft.name = raw;
     if (f === 'note') draft.note = raw;
-    if (f === 'price') draft.purchasePrice = Number(raw) || 0;
+    if (f === 'price') draft.purchasePrice = Math.round((Number(raw) || 0) * 100) / 100;
     if (f === 'date') draft.purchaseDate = raw;
     if (f === 'rate') draft.residualRate = (Number(raw) || 0) / 100;
+    if (f === 'floor') draft.floorPrice = raw === '' ? null : Math.round((Number(raw) || 0) * 100) / 100;
     if (f === 'life') {
       const u = document.querySelector('[data-f="unit"]').value;
       const days = { day: 1, month: 30.4375, year: 365.25 }[u];
@@ -1063,6 +1088,32 @@ document.body.addEventListener('change', e => {
   }
 });
 
+/* ---------- 底价提醒 ---------- */
+const alertedFloor = new Set();
+let floorQueue = [];
+
+function checkFloorAlerts() {
+  floorQueue = items.filter(it => reachedFloor(it) && !alertedFloor.has(it.id));
+  floorQueue.forEach(it => alertedFloor.add(it.id));
+  presentFloorAlert();
+}
+
+function presentFloorAlert() {
+  const host = document.querySelector('.screen-host');
+  const old = host.querySelector('.falert-mask');
+  if (old) old.remove();
+  const it = floorQueue.shift();
+  if (!it) return;
+  const mask = document.createElement('div');
+  mask.className = 'falert-mask';
+  mask.innerHTML = `<div class="falert">
+    <div class="ft">到底价提醒</div>
+    <div class="fm">您的${esc(it.name)}物品已到预期底价，要更换啦！！</div>
+    <div class="fb" data-act="floorOk">知道了</div>
+  </div>`;
+  host.appendChild(mask);
+}
+
 function commitDraft() {
   if (!draft || !draft.name.trim()) return;
   try { evaluate(draft.formula, varsOf(draft)); } catch { return; }
@@ -1075,9 +1126,11 @@ function commitDraft() {
   if (stack[stack.length - 1].s !== 'home' && stack[stack.length - 1].s !== 'stats') pop();
   render();
   toast('已保存');
+  checkFloorAlerts();
 }
 
 render();
+checkFloorAlerts();
 </script>
 </body>
 </html>

@@ -48,6 +48,7 @@ struct ItemEditorView: View {
     @State private var residualRatePercent: Double
     @State private var formula: String
     @State private var note: String
+    @State private var floorPriceText: String
     @State private var originalImageFileName: String?
     @State private var imageFileName: String?
     @State private var pickedImage: UIImage?
@@ -66,6 +67,7 @@ struct ItemEditorView: View {
         _residualRatePercent = State(initialValue: (item?.residualRate ?? 0.1) * 100)
         _formula = State(initialValue: item?.formula ?? FormulaPreset.straightLine.expression)
         _note = State(initialValue: item?.note ?? "")
+        _floorPriceText = State(initialValue: item?.floorPrice.map { String(format: "%.2f", $0) } ?? "")
         _originalImageFileName = State(initialValue: item?.imageFileName)
         _imageFileName = State(initialValue: item?.imageFileName)
     }
@@ -164,6 +166,16 @@ struct ItemEditorView: View {
                             .foregroundStyle(AppTheme.secondary)
                     }
                 }
+
+                labeledRow("预期底价") {
+                    TextField("不填则不提醒", text: $floorPriceText)
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                }
+
+                Text("剩余价值衰减到底价（含）时，打开 App 会弹窗提醒该更换了。")
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.secondary)
             }
 
             Section("价值公式") {
@@ -244,6 +256,8 @@ struct ItemEditorView: View {
 
     private func save() {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let price = purchasePrice.roundedToCents
+        let floor = Double(floorPriceText.trimmingCharacters(in: .whitespaces))?.roundedToCents
 
         var fileName = imageFileName
         if let pickedImage, let saved = try? ImageStore.save(pickedImage) {
@@ -258,24 +272,26 @@ struct ItemEditorView: View {
             item.name = trimmedName
             item.tag = tag
             item.imageFileName = fileName
-            item.purchasePrice = purchasePrice
+            item.purchasePrice = price
             item.purchaseDate = purchaseDate
             item.lifespanDays = lifespanDays
             item.residualRate = residualRatePercent / 100
             item.formula = formula
             item.note = note
+            item.floorPrice = floor
             item.updatedAt = .now
         } else {
             modelContext.insert(
                 Item(
                     name: trimmedName,
                     imageFileName: fileName,
-                    purchasePrice: purchasePrice,
+                    purchasePrice: price,
                     purchaseDate: purchaseDate,
                     lifespanDays: lifespanDays,
                     residualRate: residualRatePercent / 100,
                     formula: formula,
                     note: note,
+                    floorPrice: floor,
                     tag: tag
                 )
             )

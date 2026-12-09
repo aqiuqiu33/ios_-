@@ -32,7 +32,7 @@ struct ItemCardView: View {
     }
 }
 
-/// 卡片上的两排标签：购买时间用分类色，剩余价值用白底小字
+/// 卡片上的两排标签：购买时间用分类色，剩余价值用绿色标签
 struct ItemMetaTags: View {
     let item: Item
 
@@ -48,13 +48,10 @@ struct ItemMetaTags: View {
             if let value = item.remainingValue() {
                 Text(value.currencyText)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(.white)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
-                    .background(
-                        Color.white.opacity(0.86),
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    )
+                    .background(AssetColor.green.color, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             } else {
                 Text("公式有误")
                     .font(.caption2.weight(.medium))

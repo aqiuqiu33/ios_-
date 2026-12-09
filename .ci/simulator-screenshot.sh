@@ -113,8 +113,9 @@ shoot() {
 }
 
 FAIL=0
-shoot home -ItemTrackerDemoData || FAIL=1
-shoot stats -ItemTrackerDemoData -ItemTrackerTab stats || FAIL=1
+shoot home -ItemTrackerDemoData -ItemTrackerSuppressFloorAlert || FAIL=1
+shoot stats -ItemTrackerDemoData -ItemTrackerSuppressFloorAlert -ItemTrackerTab stats || FAIL=1
+shoot alert -ItemTrackerDemoData || FAIL=1
 
 xcrun simctl spawn "$UDID" log show --style compact --last 3m \
   --predicate 'process == "ItemTracker"' > app-log.txt 2>/dev/null || true

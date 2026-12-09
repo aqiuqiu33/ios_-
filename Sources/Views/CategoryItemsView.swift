@@ -11,7 +11,7 @@ struct CategoryItemsView: View {
     }
 
     private var value: Double {
-        categoryItems.reduce(0) { $0 + ($1.remainingValue() ?? 0) }
+        categoryItems.reduce(0) { $0 + ($1.remainingValue() ?? 0) }.roundedToCents
     }
 
     var body: some View {
@@ -24,7 +24,7 @@ struct CategoryItemsView: View {
                             .foregroundStyle(AppTheme.secondary)
                         Text(value.currencyText)
                             .font(.title.weight(.bold))
-                        Text("\(categoryItems.count) 件物品 · 总投入 \(categoryItems.reduce(0) { $0 + $1.purchasePrice }.currencyText)")
+                        Text("\(categoryItems.count) 件物品 · 总投入 \(categoryItems.reduce(0) { $0 + $1.purchasePrice }.roundedToCents.currencyText)")
                             .font(.caption)
                             .foregroundStyle(AppTheme.secondary)
                     }

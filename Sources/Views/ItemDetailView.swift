@@ -63,6 +63,23 @@ struct ItemDetailView: View {
                         row("已用天数") { Text("\(Int(item.usedDays)) 天").foregroundStyle(AppTheme.secondary) }
                         row("预计寿命") { Text("\(item.lifespanDays) 天").foregroundStyle(AppTheme.secondary) }
 
+                        if let floorPrice = item.floorPrice {
+                            row("预期底价") {
+                                HStack(spacing: 6) {
+                                    if item.hasReachedFloor() {
+                                        Text("已到底价")
+                                            .font(.caption2.weight(.medium))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 3)
+                                            .background(Color.red, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                                    }
+                                    Text(floorPrice.currencyText)
+                                        .foregroundStyle(AppTheme.secondary)
+                                }
+                            }
+                        }
+
                         VStack(alignment: .leading, spacing: 6) {
                             Text("价值公式")
                                 .font(.subheadline)

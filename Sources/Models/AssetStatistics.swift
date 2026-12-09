@@ -17,7 +17,7 @@ struct AssetTotals {
     var purchaseValue: Double = 0
     var itemCount: Int = 0
 
-    var depreciated: Double { purchaseValue - remainingValue }
+    var depreciated: Double { (purchaseValue - remainingValue).roundedToCents }
 }
 
 enum AssetStatistics {
@@ -29,6 +29,8 @@ enum AssetStatistics {
             totals.remainingValue += item.remainingValue() ?? 0
             totals.purchaseValue += item.purchasePrice
         }
+        totals.remainingValue = totals.remainingValue.roundedToCents
+        totals.purchaseValue = totals.purchaseValue.roundedToCents
         totals.itemCount = items.count
         return totals
     }
@@ -61,8 +63,8 @@ enum AssetStatistics {
                     name: bucket.name,
                     color: bucket.color,
                     icon: bucket.icon,
-                    remainingValue: bucket.remaining,
-                    purchaseValue: bucket.purchase,
+                    remainingValue: bucket.remaining.roundedToCents,
+                    purchaseValue: bucket.purchase.roundedToCents,
                     itemCount: bucket.count,
                     share: totals.remainingValue > 0 ? bucket.remaining / totals.remainingValue : 0
                 )
