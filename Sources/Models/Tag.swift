@@ -9,7 +9,7 @@ final class Tag {
     var icon: String
     var createdAt: Date
 
-    @Relationship(deleteRule: .nilify, inverse: \Item.tag)
+    @Relationship(deleteRule: .nullify, inverse: \Item.tag)
     var items: [Item]?
 
     init(name: String, colorKey: String = AssetColor.blue.rawValue, icon: String = "cpu") {
