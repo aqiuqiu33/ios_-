@@ -44,6 +44,22 @@ jobs:
           set -o pipefail
           bash .ci/simulator-screenshot.sh 2>&1 | tee sim.log
 
+      - name: 成功后把截图提交回仓库
+        if: success()
+        run: |
+          set -e
+          mkdir -p .ci/screens
+          cp screenshot-home.png screenshot-stats.png .ci/screens/
+          git config user.name "ios-ci-bot"
+          git config user.email "ios-ci-bot@users.noreply.github.com"
+          git add -f .ci/screens
+          if git diff --cached --quiet; then
+            echo "截图与上次一致，不重复提交"
+            exit 0
+          fi
+          git commit -q -m "CI 模拟器截图 [skip ci]"
+          git push -q "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
+
       - name: 失败时把报告推回仓库
         if: failure()
         run: |
