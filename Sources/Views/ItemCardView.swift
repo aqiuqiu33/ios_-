@@ -38,7 +38,7 @@ struct ItemMetaTags: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(item.purchaseDate.formatted(date: .abbreviated, time: .omitted))
+            Text(item.purchaseDate.shortDateText)
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 7)

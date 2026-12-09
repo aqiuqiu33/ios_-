@@ -57,7 +57,7 @@ struct ItemDetailView: View {
                         }
                         row("购入价") { Text(item.purchasePrice.currencyText).foregroundStyle(AppTheme.secondary) }
                         row("购入日期") {
-                            Text(item.purchaseDate.formatted(date: .abbreviated, time: .omitted))
+                            Text(item.purchaseDate.shortDateText)
                                 .foregroundStyle(AppTheme.secondary)
                         }
                         row("已用天数") { Text("\(Int(item.usedDays)) 天").foregroundStyle(AppTheme.secondary) }

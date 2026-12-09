@@ -20,6 +20,13 @@ extension Double {
     }
 }
 
+extension Date {
+    /// 界面文案整体是中文的，日期也固定按中文排版，否则设备语言为英文时会混进 "Dec 25, 2025"
+    var shortDateText: String {
+        formatted(.dateTime.year().month(.twoDigits).day(.twoDigits).locale(Locale(identifier: "zh_CN")))
+    }
+}
+
 extension Color {
     init(hex: UInt32) {
         self.init(
