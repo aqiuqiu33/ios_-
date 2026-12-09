@@ -32,7 +32,8 @@ for runtime, devices in groups.items():
 
 if ready:
     ready.sort(key=lambda item: (item[0], item[1]), reverse=True)
-    print("EXIST\t%s\t%s" % (ready[1], ready[2]))
+    best = ready[0]
+    print("EXIST\t%s\t%s" % (best[1], best[2]))
     sys.exit(0)
 
 types = simctl_json("devicetypes").get("devicetypes", {})
@@ -67,11 +68,23 @@ else
   CREATED=1
 fi
 
+case "$DEVICE$UDID" in
+  *"("*|*"'"*)
+    echo "!! 探测结果异常，原始输出: $TARGET"
+    exit 1
+    ;;
+esac
+
 if test "$CREATED" = "1"; then
   trap 'xcrun simctl delete "$UDID" >/dev/null 2>&1 || true' EXIT
 fi
 
-xcrun simctl boot "$UDID" 2>/dev/null || echo "（已在运行，跳过 boot）"
+BOOT=$(xcrun simctl boot "$UDID" 2>&1) || {
+  case "$BOOT" in
+    *"already booted"*|*"current state: Booted"*) echo "（模拟器已在运行）" ;;
+    *) echo "!! boot 失败: $BOOT"; exit 1 ;;
+  esac
+}
 xcrun simctl bootstatus "$UDID" -b || exit 1
 
 APP=$(find "$PRODUCT_DIR" -maxdepth 1 -name '*.app' | head -1)
