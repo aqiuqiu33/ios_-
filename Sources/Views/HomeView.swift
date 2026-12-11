@@ -7,8 +7,6 @@ struct HomeView: View {
 
     @State private var searchText = ""
     @State private var filterName: String?
-    @State private var isPresentingEditor = false
-    @State private var isPresentingSettings = false
     @State private var editingItem: Item?
     @State private var pendingFloorItems: [Item] = []
     @State private var alertedIDs: Set<PersistentIdentifier> = []
@@ -74,51 +72,26 @@ struct HomeView: View {
                     }
                 }
                 .padding(.horizontal)
-                .padding(.bottom, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 96)
             }
             .background(AppTheme.page)
-            .navigationTitle("我的资产")
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Item.self) { item in
                 ItemDetailView(item: item)
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        isPresentingSettings = true
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        isPresentingEditor = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                }
             }
             .overlay {
                 if items.isEmpty {
                     ContentUnavailableView(
                         "还没有记录物品",
                         systemImage: "shippingbox",
-                        description: Text("点右上角的加号添加第一件资产")
+                        description: Text("点底部的加号添加第一件资产")
                     )
-                }
-            }
-            .sheet(isPresented: $isPresentingEditor) {
-                NavigationStack {
-                    ItemEditorView(item: nil)
                 }
             }
             .sheet(item: $editingItem) { item in
                 NavigationStack {
                     ItemEditorView(item: item)
-                }
-            }
-            .sheet(isPresented: $isPresentingSettings) {
-                NavigationStack {
-                    TagManageView()
                 }
             }
             .alert("到底价提醒", isPresented: floorAlertPresented, presenting: pendingFloorItems.first) { _ in
@@ -194,7 +167,7 @@ struct HomeView: View {
 
     private func refreshFloorAlerts() {
         guard !ProcessInfo.processInfo.arguments.contains(Self.suppressFloorAlertArgument) else { return }
-        let fresh = items.filter { $0.hasReachedFloor() && !alertedIDs.contains($0.persistentModelID) }
+        let fresh = items.filter { $0.isInUse && $0.hasReachedFloor() && !alertedIDs.contains($0.persistentModelID) }
         guard !fresh.isEmpty else { return }
         alertedIDs.formUnion(fresh.map(\.persistentModelID))
         pendingFloorItems.append(contentsOf: fresh)

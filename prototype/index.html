@@ -77,7 +77,7 @@
   .status .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); margin-right: 4px; opacity: .55; }
   #viewport { position: relative; flex: 1 1 auto; overflow: hidden; }
   .scroll { height: 100%; overflow-y: auto; overflow-x: hidden; padding-bottom: 96px; }
-  .scroll.no-tab { padding-bottom: 28px; }
+  .scroll.no-tab { padding-bottom: 112px; }
   .scroll::-webkit-scrollbar { width: 0; }
 
   .big-title { font-size: 31px; font-weight: 700; padding: 4px 20px 10px; letter-spacing: .5px; }
@@ -270,6 +270,43 @@
   /* 分组卡片入场：错峰上浮 + 淡入 + 微放大 */
   @keyframes cardIn { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
   .anim { opacity: 0; animation: cardIn .55s cubic-bezier(.2,.8,.25,1) forwards; }
+
+  /* 卡片角标：已退役 / 收藏 */
+  .thumb { position: relative; }
+  .flag { position: absolute; top: 6px; font-size: 11px; line-height: 1; padding: 4px 7px; border-radius: 6px; }
+  .flag.retired { left: 6px; background: #8E8E93; color: #fff; }
+  .flag.star { right: 4px; background: none; color: #FFCC00; font-size: 15px; padding: 2px 4px; }
+
+  /* 独立于底部导航条的黑底圆形加号 */
+  .fab {
+    position: absolute; right: 26px; bottom: 98px; width: 56px; height: 56px; border-radius: 50%;
+    border: 0; background: #000; color: #fff; font-size: 26px; line-height: 1; z-index: 25;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .28); font-family: inherit; cursor: pointer;
+  }
+
+  /* 物品详情底部导航条：白卡收藏 + 蓝卡退役 */
+  .detail-bar {
+    position: absolute; left: 11px; right: 11px; bottom: 11px; z-index: 20;
+    display: flex; gap: 12px; padding: 10px 16px 16px;
+    background: rgba(249, 249, 249, .94); backdrop-filter: blur(20px);
+    border-top: .5px solid var(--line); border-radius: 0 0 40px 40px;
+  }
+  .bar-btn { flex: 1; border: 0; border-radius: 14px; padding: 14px 0; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .bar-btn.white { background: #fff; color: var(--ink); box-shadow: 0 0 0 .5px var(--line); }
+  .bar-btn.blue { background: var(--accent); color: #fff; }
+
+  .sub-line { font-size: 12px; color: var(--sec); margin: -8px 0 10px; }
+
+  /* 心愿卡的开关 */
+  .switch { position: relative; width: 51px; height: 31px; flex: 0 0 auto; display: inline-block; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .slider { position: absolute; inset: 0; background: rgba(120, 120, 128, .32); border-radius: 999px; transition: .2s; }
+  .switch .slider::before {
+    content: ''; position: absolute; width: 27px; height: 27px; left: 2px; top: 2px;
+    background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: .2s;
+  }
+  .switch input:checked + .slider { background: #34C77B; }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
 </style>
 </head>
 <body>
@@ -277,12 +314,14 @@
 <div class="panel">
   <h2>物品记录 · 主要功能</h2>
   <p class="sub">这是按已写好的 SwiftUI 代码 1:1 还原的<b>交互原型</b>，布局、配色、文案与真实代码一致。公式引擎是同一套逻辑移植的，所以你在这里输入的公式<b>真的会计算</b>。</p>
-  <div class="flow"><b>① 登记资产</b>点首页右上角 + → 填名称、选分类、写公式 → 保存。公式非法时保存按钮不可点。</div>
+  <div class="flow"><b>① 登记资产</b>点底部导航条旁边独立悬浮的黑底 ＋ → 填名称、选分类、写公式 → 保存。公式非法时保存按钮不可点。</div>
   <div class="flow"><b>② 自定义公式</b>变量 price / days / months / years / lifespan / rate，函数 min max clamp pow abs sqrt round floor ceil，边输入边算出今天的剩余价值。</div>
-  <div class="flow"><b>③ 分类统计</b>切到「统计」标签：环形图 + 占比 + 分类排行，点进分类看该类别下的物品。</div>
-  <div class="flow"><b>④ 分类管理</b>首页左上角齿轮：新建、改名、换颜色图标、删除（物品不丢，转为未分类）。</div>
-  <div class="flow"><b>⑤ 底价提醒</b>编辑物品时填「预期底价」，剩余价值衰减到该值（含）时打开 App 会弹窗提醒更换。</div>
-  <div class="warn">卡片底色按分类着色，时间标签跟分类同色、剩余价值用绿色标签，两排分开，下面再列购买时价值与按公式折算的每天花费。金额统一 ￥ 并保留两位小数。编辑页的预计寿命和常用公式都改成点开轮盘选择（默认余额递减），备注与公式输入框带聚焦描边，分组卡片错峰入场。图片行支持真实上传（选本地照片，自动缩到长边 900），没照片时退回分类图标。数据是演示数据，刷新即重置。</div>
+  <div class="flow"><b>③ 收藏与退役</b>进物品详情，底部导航条只有两个按钮：白卡「收藏」、蓝卡「标记退役」。退役后金额停在退役那一刻、卡片变灰变淡并标「已退役」，物品数减一。</div>
+  <div class="flow"><b>④ 统计</b>资产卡下方新增「在用情况」（在用日均、在用/全部）与两张折线图：日均趋势、资产总额趋势，横轴按月（25/10、26/12），竖轴只标数字不标单位。</div>
+  <div class="flow"><b>⑤ 心愿单</b>新增「心愿」标签：名称、预计价格、图标、心愿单链接（网址或位置）、备注；打开「已实现」开关就按今天购入加进物品并记下实现时间，心愿本身留在心愿单。</div>
+  <div class="flow"><b>⑥ 分类管理</b>统计页底部的「分类管理」：新建、改名、换颜色图标、删除（物品不丢，转为未分类）。</div>
+  <div class="flow"><b>⑦ 底价提醒</b>编辑物品时填「预期底价」，剩余价值衰减到该值（含）时打开 App 会弹窗提醒更换。</div>
+  <div class="warn">资产卡标题改为「我的资产 8件」（件数只算在用），总投入与已折旧两栏。顶部状态条不再放设置和加号，加号移到下方独立悬浮。数据是演示数据，刷新即重置。</div>
 </div>
 
 <div class="phone">
@@ -294,6 +333,8 @@
     </div>
     <div id="viewport"></div>
     <div class="tabbar" id="tabbar"></div>
+    <div class="detail-bar" id="detailbar" style="display:none"></div>
+    <button class="fab" id="fab" data-act="fab" aria-label="添加">＋</button>
   </div>
 </div>
 
@@ -304,15 +345,20 @@
     首页网格 <span>Views/HomeView.swift</span><br>
     物品卡片 <span>Views/ItemCardView.swift</span><br>
     深色资产卡 <span>Views/AssetSummaryCard.swift</span><br>
-    统计环形图 <span>Views/StatsView.swift</span><br>
+    物品详情与底部条 <span>Views/ItemDetailView.swift</span><br>
+    统计与折线图 <span>Views/StatsView.swift</span><br>
+    心愿单 <span>Views/WishViews.swift</span><br>
     分类列表 <span>Views/CategoryItemsView.swift</span><br>
     添加/编辑表单 <span>Views/ItemEditorView.swift</span><br>
     公式编辑器 <span>Views/FormulaEditor.swift</span><br>
     分类选择与管理 <span>Views/TagPickerView.swift</span><br>
+    底部导航与悬浮加号 <span>Views/RootView.swift</span><br>
     <br>
     公式解析 <span>Formula/FormulaParser.swift</span><br>
     公式求值 <span>Formula/FormulaEvaluator.swift</span><br>
     分类聚合 <span>Models/AssetStatistics.swift</span><br>
+    月度趋势 <span>Models/TrendBuilder.swift</span><br>
+    物品 / 心愿模型 <span>Models/Item.swift · Models/Wish.swift</span><br>
     图片落盘 <span>Storage/ImageStore.swift</span>
   </div>
   <div class="warn" style="background:#EAF2FF;color:#0b3d75">Swift 代码尚未编译过（本机 Windows 无 Xcode）。原型验证的是交互与信息架构，真机效果仍需 Mac 构建。</div>
@@ -480,35 +526,50 @@ let tags = [
 ];
 
 let items = [
-  { id: 'i1', name: 'MacBook Pro 14', emoji: '💻', tagId: 'g1', purchasePrice: 18999, purchaseDate: '2024-03-18', lifespanDays: 1095, residualRate: 0.15, formula: DEFAULT_FORMULA, note: '主力开发机，AppleCare+ 到 2027 年。' },
-  { id: 'i2', name: 'iPhone 16 Pro', emoji: '📱', tagId: 'g1', purchasePrice: 8999, purchaseDate: '2025-09-20', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, note: '' },
-  { id: 'i3', name: '索尼 A7M4', emoji: '📷', tagId: 'g6', purchasePrice: 16999, purchaseDate: '2023-06-01', lifespanDays: 1825, residualRate: 0.3, formula: DEFAULT_FORMULA, note: '快门数 2 万出头。' },
-  { id: 'i4', name: '戴森 V12', emoji: '🧹', tagId: 'g2', purchasePrice: 3290, purchaseDate: '2025-01-10', lifespanDays: 1825, residualRate: 0.1, formula: 'max(0, price * (1 - days / lifespan))', floorPrice: 2500, note: '' },
-  { id: 'i5', name: '人体工学椅', emoji: '🪑', tagId: 'g3', purchasePrice: 9800, purchaseDate: '2023-11-02', lifespanDays: 3650, residualRate: 0.1, formula: DEFAULT_FORMULA, note: '久坐救星，12 年质保。' },
-  { id: 'i6', name: '始祖鸟冲锋衣', emoji: '🧥', image: 'assets/jacket.png', tagId: 'g4', purchasePrice: 5800, purchaseDate: '2025-10-05', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, note: '' },
-  { id: 'i7', name: 'Model 3', emoji: '🚗', tagId: 'g5', purchasePrice: 259000, purchaseDate: '2022-08-15', lifespanDays: 3650, residualRate: 0.25, formula: 'price * pow(1 - rate, years)', note: '按年折旧率 25% 估算。' },
-  { id: 'i8', name: 'Switch OLED', emoji: '🎮', tagId: null, purchasePrice: 2099, purchaseDate: '2024-12-24', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, floorPrice: 500, note: '' }
+  { id: 'i1', name: 'MacBook Pro 14', emoji: '💻', tagId: 'g1', purchasePrice: 18999, purchaseDate: '2024-03-18', lifespanDays: 1095, residualRate: 0.15, formula: DEFAULT_FORMULA, note: '主力开发机，AppleCare+ 到 2027 年。', favorite: true, retired: false, retiredAt: null },
+  { id: 'i2', name: 'iPhone 16 Pro', emoji: '📱', tagId: 'g1', purchasePrice: 8999, purchaseDate: '2025-09-20', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, note: '', favorite: false, retired: false, retiredAt: null },
+  { id: 'i3', name: '索尼 A7M4', emoji: '📷', tagId: 'g6', purchasePrice: 16999, purchaseDate: '2023-06-01', lifespanDays: 1825, residualRate: 0.3, formula: DEFAULT_FORMULA, note: '快门数 2 万出头。', favorite: false, retired: false, retiredAt: null },
+  { id: 'i4', name: '戴森 V12', emoji: '🧹', tagId: 'g2', purchasePrice: 3290, purchaseDate: '2025-01-10', lifespanDays: 1825, residualRate: 0.1, formula: 'max(0, price * (1 - days / lifespan))', floorPrice: 2500, note: '', favorite: false, retired: false, retiredAt: null },
+  { id: 'i5', name: '人体工学椅', emoji: '🪑', tagId: 'g3', purchasePrice: 9800, purchaseDate: '2023-11-02', lifespanDays: 3650, residualRate: 0.1, formula: DEFAULT_FORMULA, note: '久坐救星，12 年质保。', favorite: false, retired: false, retiredAt: null },
+  { id: 'i6', name: '始祖鸟冲锋衣', emoji: '🧥', image: 'assets/jacket.png', tagId: 'g4', purchasePrice: 5800, purchaseDate: '2025-10-05', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, note: '', favorite: false, retired: false, retiredAt: null },
+  { id: 'i7', name: 'Model 3', emoji: '🚗', tagId: 'g5', purchasePrice: 259000, purchaseDate: '2022-08-15', lifespanDays: 3650, residualRate: 0.25, formula: 'price * pow(1 - rate, years)', note: '按年折旧率 25% 估算。', favorite: false, retired: false, retiredAt: null },
+  { id: 'i8', name: 'Switch OLED', emoji: '🎮', tagId: null, purchasePrice: 2099, purchaseDate: '2024-12-24', lifespanDays: 1095, residualRate: 0.2, formula: DEFAULT_FORMULA, floorPrice: 500, note: '', favorite: false, retired: true, retiredAt: '2026-11-20' }
+];
+
+const WISH_ICONS = ['💻', '📱', '🎧', '⌨️', '📷', '🎮', '👕', '👜', '🏠', '🚗', '📚', '⭐', '🎁', '☕', '🎨', '🔧', '🪑', '🧥'];
+
+let wishes = [
+  { id: 'w1', name: 'iPad Pro 13', icon: '💻', price: 10999, link: 'https://www.apple.com.cn/ipad-pro/', note: '画画和记笔记用', fulfilled: false, fulfilledAt: null },
+  { id: 'w2', name: '机械键盘', icon: '⌨️', price: 1299, link: '京东自营旗舰店', note: '等大促再入', fulfilled: false, fulfilledAt: null },
+  { id: 'w3', name: '降噪耳机', icon: '🎧', price: 2499, link: '', note: '', fulfilled: true, fulfilledAt: '2026-11-11' }
 ];
 
 /* ---------- 计算 ---------- */
 const NOW = new Date();
+const parseDate = iso => {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+};
 const tagOf = it => tags.find(t => t.id === it.tagId) || null;
 const catName = it => tagOf(it)?.name || '未分类';
 const catColor = it => COLORS[tagOf(it)?.color || 'gray'];
 const catIcon = it => tagOf(it)?.icon || '📦';
 
-function varsOf(it, at = NOW) {
-  const days = Math.max(0, (at - new Date(it.purchaseDate)) / 86400000);
+/* 退役后所有金额属性停在退役那一刻 */
+const valueDate = it => (it.retired && it.retiredAt ? parseDate(it.retiredAt) : NOW);
+
+function varsOf(it, at = valueDate(it)) {
+  const days = Math.max(0, (at - parseDate(it.purchaseDate)) / 86400000);
   return { price: +it.purchasePrice, days, months: days / 30.4375, years: days / 365.25, lifespan: Math.max(+it.lifespanDays || 1, 1), rate: +it.residualRate };
 }
-function valueOf(it, at = NOW) {
+function valueOf(it, at = valueDate(it)) {
   try { return Math.round(evaluate(it.formula, varsOf(it, at)) * 100) / 100; } catch { return null; }
 }
-function usedDays(it) { return Math.max(0, Math.floor((NOW - new Date(it.purchaseDate)) / 86400000)); }
-/* 按公式口径：从购买到今天，平均每天折旧掉多少 */
-function dailySpendOf(it) {
-  const d = (NOW - new Date(it.purchaseDate)) / 86400000;
-  const v = valueOf(it);
+function usedDays(it) { return Math.max(0, Math.floor((valueDate(it) - parseDate(it.purchaseDate)) / 86400000)); }
+/* 按公式口径：从购买到结算日，平均每天折旧掉多少 */
+function dailySpendOf(it, at = valueDate(it)) {
+  const d = (at - parseDate(it.purchaseDate)) / 86400000;
+  const v = valueOf(it, at);
   if (d < 1 || v === null) return null;
   return Math.round((it.purchasePrice - v) / d * 100) / 100;
 }
@@ -523,10 +584,80 @@ function reachedFloor(it) {
 }
 
 function totals(list) {
-  let r = 0, p = 0;
-  for (const it of list) { r += valueOf(it) ?? 0; p += +it.purchasePrice; }
+  let r = 0, p = 0, inUse = 0, daily = 0;
+  for (const it of list) {
+    r += valueOf(it) ?? 0; p += +it.purchasePrice;
+    if (!it.retired) { inUse++; daily += dailySpendOf(it) ?? 0; }
+  }
   const remaining = Math.round(r * 100) / 100, purchase = Math.round(p * 100) / 100;
-  return { remaining, purchase, count: list.length, depreciated: Math.round((purchase - remaining) * 100) / 100 };
+  return {
+    remaining, purchase, count: list.length, inUseCount: inUse,
+    inUseDaily: Math.round(daily * 100) / 100,
+    depreciated: Math.round((purchase - remaining) * 100) / 100
+  };
+}
+
+/* ---------- 月度趋势 ---------- */
+function monthEnds(list) {
+  if (!list.length) return [];
+  const earliest = list.map(it => parseDate(it.purchaseDate)).reduce((a, b) => (a < b ? a : b));
+  let m = new Date(earliest.getFullYear(), earliest.getMonth(), 1);
+  const end = new Date(NOW.getFullYear(), NOW.getMonth(), 1);
+  const out = [];
+  while (m <= end) {
+    const next = new Date(m.getFullYear(), m.getMonth() + 1, 1);
+    const monthEnd = new Date(next.getTime() - 1000);
+    out.push(monthEnd > NOW ? NOW : monthEnd);
+    m = next;
+  }
+  return out;
+}
+const monthLabel = d => String(d.getFullYear() % 100).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+
+function dailyTrend(list) {
+  const inUse = list.filter(it => !it.retired);
+  return monthEnds(inUse).map(d => ({
+    label: monthLabel(d),
+    value: Math.round(inUse
+      .filter(it => parseDate(it.purchaseDate) <= d)
+      .reduce((s, it) => s + (dailySpendOf(it, d) ?? 0), 0) * 100) / 100
+  }));
+}
+function costTrend(list) {
+  const inUse = list.filter(it => !it.retired);
+  return monthEnds(inUse).map(d => ({
+    label: monthLabel(d),
+    value: Math.round(inUse
+      .filter(it => parseDate(it.purchaseDate) <= d)
+      .reduce((s, it) => s + +it.purchasePrice, 0) * 100) / 100
+  }));
+}
+
+/* 折线图：横轴按月（25/10），竖轴只标数字不标单位 */
+function lineChartHtml(points, color) {
+  if (!points.length) return `<div style="font-size:13px;color:var(--sec)">添加在用物品后，这里会显示趋势。</div>`;
+  const W = 320, H = 180, padL = 46, padR = 12, padT = 12, padB = 26;
+  const max = Math.max(...points.map(p => p.value), 1) * 1.1;
+  const x = i => padL + (points.length === 1 ? (W - padL - padR) / 2 : i * (W - padL - padR) / (points.length - 1));
+  const y = v => padT + (H - padT - padB) * (1 - v / max);
+  const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+  let grid = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = max * i / 4, yy = y(v).toFixed(1);
+    grid += `<line x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}" stroke="rgba(60,60,67,.12)" stroke-width=".5"/>`;
+    grid += `<text x="${padL - 6}" y="${Number(yy) + 3}" text-anchor="end" font-size="10" fill="#8E8E93">${Math.round(v).toLocaleString('zh-CN')}</text>`;
+  }
+  const step = Math.max(1, Math.ceil(points.length / 4));
+  const xlab = points.map((p, i) => {
+    if (i % step !== 0 && i !== points.length - 1) return '';
+    const anchor = i === 0 ? 'start' : (i === points.length - 1 ? 'end' : 'middle');
+    return `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="${anchor}" font-size="10" fill="#8E8E93">${p.label}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:180px;display:block">
+    ${grid}
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${xlab}
+  </svg>`;
 }
 function categories(list) {
   const map = new Map();
@@ -552,7 +683,7 @@ const compact = n => {
 };
 const pct = n => (n * 100).toFixed(1).replace(/\.0$/, '') + '%';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const dateText = iso => new Date(iso).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+const dateText = iso => parseDate(iso).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
 
 /* ---------- 导航状态 ---------- */
 let stack = [{ s: 'home' }];
@@ -577,12 +708,11 @@ const PRESETS = [
 function summaryCard(list) {
   const t = totals(list);
   return `<div class="summary">
-    <div class="lbl">总资产价值(元)</div>
+    <div class="lbl">我的资产<span style="color:rgba(255,255,255,.9);font-weight:600;margin-left:6px">${t.inUseCount}件</span></div>
     <div class="big">${money(t.remaining)}</div>
     <div class="row">
       <div class="cell"><i>总投入</i><b>${compact(t.purchase)}</b></div>
       <div class="cell"><i>已折旧</i><b>${compact(t.depreciated)}</b></div>
-      <div class="cell"><i>物品数</i><b>${t.count} 件</b></div>
     </div>
   </div>`;
 }
@@ -625,13 +755,7 @@ function screenHome() {
     (!search.trim() || it.name.toLowerCase().includes(search.trim().toLowerCase()))
   );
   return `<div class="scroll">
-    <div class="nav" style="border-bottom:0;background:transparent;position:sticky">
-      <button class="icon-btn" data-act="settings">⚙️</button>
-      <div></div>
-      <button class="icon-btn" data-act="add">＋</button>
-    </div>
-    <div class="big-title">我的资产</div>
-    <div class="pad">
+    <div class="pad" style="padding-top:14px">
       ${summaryCard(items)}
       <div class="search">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C7C7CC" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></svg>
@@ -648,13 +772,18 @@ function screenHome() {
 
 function gridHtml(list) {
   if (!list.length) return `<div class="empty"><span class="em">📦</span>没有符合条件的物品</div>`;
-  return `<div class="grid">${list.map(it =>
-    `<div class="card-item" style="background:${catColor(it)}2B" data-act="detail" data-id="${it.id}">
-      <div class="thumb">${thumbHtml(it)}</div>
+  return `<div class="grid">${list.map(it => {
+    const bg = it.retired ? COLORS.gray : catColor(it);
+    return `<div class="card-item" style="background:${bg}2B${it.retired ? ';opacity:.55' : ''}" data-act="detail" data-id="${it.id}">
+      <div class="thumb">${thumbHtml(it)}
+        ${it.retired ? '<span class="flag retired">已退役</span>' : ''}
+        ${it.favorite ? '<span class="flag star">★</span>' : ''}
+      </div>
       <div class="nm">${esc(it.name)}</div>
       ${tagsHtml(it)}
       ${costRowsHtml(it)}
-    </div>`).join('')}</div>`;
+    </div>`;
+  }).join('')}</div>`;
 }
 
 /* ---------- 详情 ---------- */
@@ -669,7 +798,9 @@ function screenDetail(id) {
       <div class="right"><button data-act="edit" data-id="${it.id}">编辑</button></div>
     </div>
     <div class="pad" style="padding-top:14px">
-      <div class="hero" style="background:${catColor(it)}2B">${thumbHtml(it)}</div>
+      <div class="hero" style="background:${(it.retired ? COLORS.gray : catColor(it))}2B;position:relative;${it.retired ? 'opacity:.6' : ''}">${thumbHtml(it)}
+        ${it.retired ? '<span class="flag retired" style="top:12px;left:12px">已退役</span>' : ''}
+      </div>
       <div class="card">
         <div class="value-line">当前剩余价值</div>
         ${v === null ? `<div style="color:#FF3B30;font-size:15px;margin-top:4px">${esc(errText(it))}</div>` : `<div class="value-now">${money(v)}</div>`}
@@ -687,6 +818,7 @@ function screenDetail(id) {
         <div class="kv"><span>已用天数</span><span class="v">${usedDays(it)} 天</span></div>
         <div class="kv"><span>预计寿命</span><span class="v">${it.lifespanDays} 天</span></div>
         ${hasFloor(it) ? `<div class="kv"><span>预期底价</span><span class="v">${reachedFloor(it) ? '<span class="mtag" style="color:#fff;background:#FF3B30;margin-right:6px">已到底价</span>' : ''}${money(+it.floorPrice)}</span></div>` : ''}
+        ${it.retired && it.retiredAt ? `<div class="kv"><span>退役日期</span><span class="v">${dateText(it.retiredAt)}</span></div>` : ''}
         <div style="margin-top:8px">
           <div class="value-line" style="margin-bottom:6px">价值公式</div>
           <div class="formula-box">${esc(it.formula)}</div>
@@ -700,6 +832,14 @@ function screenDetail(id) {
 
 function errText(it) {
   try { evaluate(it.formula, varsOf(it)); return '公式有误'; } catch (e) { return e.message; }
+}
+
+/* 物品详情底部导航条：只有收藏、标记退役两个功能 */
+function detailBarHtml(id) {
+  const it = items.find(x => x.id === id);
+  if (!it) return '';
+  return `<button class="bar-btn white" data-act="fav" data-id="${it.id}">${it.favorite ? '★ 已收藏' : '☆ 收藏'}</button>
+    <button class="bar-btn blue" data-act="retire" data-id="${it.id}">${it.retired ? '↩︎ 恢复在用' : '📦 标记退役'}</button>`;
 }
 
 /* ---------- 编辑 ---------- */
@@ -809,21 +949,34 @@ function screenEditor(id) {
 function screenStats() {
   const cats = categories(items);
   const t = totals(items);
-  if (!cats.length) {
-    return `<div class="scroll"><div class="big-title" style="padding-top:14px">分类统计</div><div class="pad">
-      ${summaryCard(items)}<div class="card"><h3>分类统计</h3><div style="font-size:13px;color:var(--sec);line-height:1.6">添加物品并选择分类后，这里会显示各类别的价值占比。</div></div></div></div>`;
-  }
   let acc = 0;
-  const stops = cats.map(c => {
+  const stops = t.remaining > 0 ? cats.map(c => {
     const a = acc / t.remaining * 360; acc += c.remaining;
     return `${c.color} ${a}deg ${acc / t.remaining * 360}deg`;
-  }).join(',');
+  }).join(',') : '';
 
   return `<div class="scroll">
     <div class="big-title" style="padding-top:14px">分类统计</div>
     <div class="pad">
       ${summaryCard(items)}
       <div class="card">
+        <h3>在用情况</h3>
+        <div class="mini" style="margin-top:0">
+          <div><i>在用日均</i><b>${money(t.inUseDaily)}</b></div>
+          <div><i>在用/全部</i><b>${t.inUseCount}/${t.count}</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>日均趋势</h3>
+        <div class="sub-line">在用物品每天折旧合计，按月结算</div>
+        ${lineChartHtml(dailyTrend(items), COLORS.blue)}
+      </div>
+      <div class="card">
+        <h3>资产总额趋势</h3>
+        <div class="sub-line">在手资产购买成本累计，按月结算</div>
+        ${lineChartHtml(costTrend(items), COLORS.green)}
+      </div>
+      ${cats.length ? `<div class="card">
         <h3>价值分布</h3>
         <div class="donut" style="background:conic-gradient(${stops})">
           <div class="mid"><i>元</i><b>${compact(t.remaining)}</b></div>
@@ -839,6 +992,9 @@ function screenStats() {
           <div class="mid"><b>${esc(c.name)}</b><i>${c.count} 件 · 占比 ${pct(c.share)}</i></div>
           <div class="amt">${money(c.remaining)}</div>
         </button>`).join('')}
+      </div>` : `<div class="card"><h3>分类统计</h3><div style="font-size:13px;color:var(--sec);line-height:1.6">添加物品并选择分类后，这里会显示各类别的价值占比。</div></div>`}
+      <div class="card" style="padding:14px;display:flex;align-items:center;gap:8px;cursor:pointer" data-act="settings">
+        <span style="color:var(--accent)">⚙️</span><span style="flex:1;font-size:15px">分类管理</span><span class="chev">›</span>
       </div>
     </div>
   </div>`;
@@ -857,12 +1013,124 @@ function screenCategory(name) {
         <div class="value-line" style="margin-top:4px">${list.length} 件物品 · 总投入 ${money(p)}</div>
       </div>
       ${list.map(it =>
-        `<button class="rowitem" style="background:${catColor(it)}2B" data-act="detail" data-id="${it.id}">
+        `<button class="rowitem" style="background:${(it.retired ? COLORS.gray : catColor(it))}2B${it.retired ? ';opacity:.55' : ''}" data-act="detail" data-id="${it.id}">
           <div class="thumb">${thumbHtml(it)}</div>
-          <div class="mid"><b>${esc(it.name)}</b>${tagsHtml(it)}${costRowsHtml(it)}</div>
+          <div class="mid"><b>${esc(it.name)}${it.retired ? ' <span class="mtag" style="color:#fff;background:#8E8E93;margin-left:6px">已退役</span>' : ''}${it.favorite ? ' <span style="color:#FFCC00">★</span>' : ''}</b>${tagsHtml(it)}${costRowsHtml(it)}</div>
         </button>`).join('')}
     </div>
   </div>`;
+}
+
+/* ---------- 心愿单 ---------- */
+function screenWish() {
+  return `<div class="scroll">
+    <div class="big-title">心愿单</div>
+    <div class="pad">
+      ${wishes.length ? wishes.map(wishCardHtml).join('')
+        : `<div class="empty"><span class="em">💛</span>还没有心愿，点底部的加号添加第一个</div>`}
+    </div>
+  </div>`;
+}
+
+function wishCardHtml(w) {
+  const link = (w.link || '').trim();
+  const isUrl = /^https?:\/\//i.test(link);
+  return `<div class="card" style="margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:44px;height:44px;border-radius:10px;background:rgba(0,122,255,.14);display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 auto">${w.icon || '⭐'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(w.name)}</div>
+        <div style="font-size:13px;color:var(--sec);margin-top:2px">${money(+w.price || 0)}</div>
+      </div>
+      ${w.fulfilled ? '<span class="mtag" style="background:#34C77B;color:#fff">已实现</span>' : ''}
+    </div>
+    ${link ? `<div style="margin-top:10px;font-size:13px;color:${isUrl ? 'var(--accent)' : 'var(--sec)'};word-break:break-all">${isUrl ? '🔗' : '📍'} ${esc(link)}</div>` : ''}
+    ${w.note ? `<div style="margin-top:8px;font-size:13px;color:var(--sec);line-height:1.5">${esc(w.note)}</div>` : ''}
+    <div style="border-top:.5px solid var(--line);margin-top:10px;padding-top:10px;display:flex;align-items:center;gap:8px">
+      <span style="font-size:15px">已实现</span>
+      ${w.fulfilledAt ? `<span style="font-size:12px;color:var(--sec)">${dateText(w.fulfilledAt)}</span>` : ''}
+      <span style="flex:1"></span>
+      <button class="linkbtn" style="font-size:14px" data-act="wishEdit" data-id="${w.id}">编辑</button>
+      <button class="linkbtn danger" style="font-size:14px" data-act="wishDel" data-id="${w.id}">删除</button>
+      <label class="switch"><input type="checkbox" data-wish="${w.id}" ${w.fulfilled ? 'checked' : ''}><span class="slider"></span></label>
+    </div>
+  </div>`;
+}
+
+let wishDraft = null;
+
+function screenWishEditor(id) {
+  if (!wishDraft) {
+    const src = id ? wishes.find(x => x.id === id) : null;
+    wishDraft = src ? { ...src } : { id: 'w' + Date.now(), name: '', icon: '⭐', price: 0, link: '', note: '', fulfilled: false, fulfilledAt: null };
+    wishDraft.isNew = !src;
+  }
+  const d = wishDraft;
+  const ok = d.name.trim();
+  return `<div class="scroll no-tab">
+    <div class="nav">
+      <button data-act="wishCancel">取消</button>
+      <div class="title">${d.isNew ? '添加心愿' : '编辑心愿'}</div>
+      <div class="right"><button class="${ok ? '' : 'disabled'}" data-act="wishSave">保存</button></div>
+    </div>
+    <div class="pad" style="padding-top:16px">
+      <div class="group">
+        <div class="glbl">心愿信息</div>
+        <div class="rows">
+          <div class="r"><span class="lab">心愿名称</span><input data-wf="name" value="${esc(d.name)}" placeholder="请输入"></div>
+          <div class="r"><span class="lab">预计价格</span><input data-wf="price" type="number" inputmode="decimal" step="0.01" value="${d.price}"></div>
+        </div>
+      </div>
+      <div class="group">
+        <div class="glbl">图标</div>
+        <div class="rows" style="padding:14px"><div class="icons">
+          ${WISH_ICONS.map(i => `<button data-act="wishIcon" data-v="${i}" class="${i === d.icon ? 'on' : ''}">${i}</button>`).join('')}
+        </div></div>
+      </div>
+      <div class="group">
+        <div class="glbl">心愿单链接</div>
+        <div class="rows"><div class="r"><input data-wf="link" value="${esc(d.link)}" placeholder="粘贴网址或位置"></div></div>
+      </div>
+      <div class="group">
+        <div class="glbl">备注</div>
+        <div class="rows" style="padding:14px"><div class="field"><textarea data-wf="note" rows="3" placeholder="想买的理由、渠道……">${esc(d.note)}</textarea></div></div>
+      </div>
+      <button class="save ${ok ? '' : 'off'}" data-act="wishSave" ${ok ? '' : 'disabled'}>保存</button>
+    </div>
+  </div>`;
+}
+
+function commitWish() {
+  if (!wishDraft || !wishDraft.name.trim()) return;
+  const clean = { ...wishDraft };
+  delete clean.isNew;
+  const at = wishes.findIndex(x => x.id === clean.id);
+  if (at >= 0) wishes[at] = clean; else wishes.unshift(clean);
+  wishDraft = null;
+  pop();
+  render();
+  toast('已保存');
+}
+
+/* 打开「已实现」：记下实现时间，并把这件心愿按今天购入加进物品；心愿本身留在心愿单 */
+function toggleWishFulfilled(id, fulfilled) {
+  const w = wishes.find(x => x.id === id);
+  if (!w) return;
+  if (fulfilled) {
+    w.fulfilled = true;
+    w.fulfilledAt = new Date().toISOString().slice(0, 10);
+    const note = [w.note, w.link ? '心愿单链接：' + w.link : ''].filter(Boolean).join('\n');
+    items.unshift({
+      id: 'i' + Date.now(), name: w.name, emoji: w.icon, tagId: null,
+      purchasePrice: +w.price || 0, purchaseDate: w.fulfilledAt, lifespanDays: 365,
+      residualRate: 0.1, formula: PRESETS[1][1], note, favorite: false, retired: false, retiredAt: null
+    });
+    toast('已加入物品');
+  } else {
+    w.fulfilled = false;
+    w.fulfilledAt = null;
+  }
+  render();
 }
 
 /* ---------- 浮层 ---------- */
@@ -952,23 +1220,33 @@ function sheetEmoji() {
 /* ---------- 渲染 ---------- */
 const TAB_ICONS = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>',
-  stats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 9 9h-9V3z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15V3.5z" fill="currentColor" stroke="none" opacity=".35"/></svg>'
+  stats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 9 9h-9V3z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15V3.5z" fill="currentColor" stroke="none" opacity=".35"/></svg>',
+  wish: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z"/></svg>'
 };
+const TAB_LABEL = { home: '物品', stats: '统计', wish: '心愿' };
 
 function render() {
   const top = stack[stack.length - 1];
   const vp = document.getElementById('viewport');
   const html = {
     home: screenHome, detail: screenDetail, editor: screenEditor,
-    stats: screenStats, category: screenCategory
+    stats: screenStats, category: screenCategory,
+    wish: screenWish, wishEditor: screenWishEditor
   }[top.s](top.arg);
   vp.innerHTML = html + (sheet ? `<div class="sheet"><div class="back" data-act="closeSheet"></div><div class="body">${sheet}</div></div>` : '');
 
   const bar = document.getElementById('tabbar');
-  const showTab = top.s === 'home' || top.s === 'stats';
+  const showTab = top.s === 'home' || top.s === 'stats' || top.s === 'wish';
   bar.style.display = showTab ? 'flex' : 'none';
   bar.innerHTML = Object.keys(TAB_ICONS).map(k =>
-    `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${TAB_ICONS[k]}<span>${k === 'home' ? '物品' : '统计'}</span></button>`).join('');
+    `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${TAB_ICONS[k]}<span>${TAB_LABEL[k]}</span></button>`).join('');
+
+  const dbar = document.getElementById('detailbar');
+  dbar.style.display = top.s === 'detail' ? 'flex' : 'none';
+  if (top.s === 'detail') dbar.innerHTML = detailBarHtml(top.arg);
+
+  const fab = document.getElementById('fab');
+  fab.style.display = (top.s === 'home' || top.s === 'wish') ? 'block' : 'none';
 
   initWheels();
 }
@@ -1091,6 +1369,7 @@ document.body.addEventListener('click', e => {
   if (el) {
     const act = el.dataset.act, id = el.dataset.id, v = el.dataset.v;
     switch (act) {
+      case 'fab': draft = null; wishDraft = null; push(tab === 'wish' ? 'wishEditor' : 'editor', null); return;
       case 'add': draft = null; push('editor', null); return;
       case 'edit': draft = null; push('editor', id); return;
       case 'detail': push('detail', id); return;
@@ -1098,6 +1377,24 @@ document.body.addEventListener('click', e => {
       case 'cancel': draft = null; pop(); return;
       case 'save': commitDraft(); return;
       case 'del': if (confirm('确定删除这件物品吗？')) { items = items.filter(x => x.id !== id); draft = null; pop(); pop(); render(); } return;
+      case 'fav': {
+        const it = items.find(x => x.id === id);
+        if (it) { it.favorite = !it.favorite; render(); }
+        return;
+      }
+      case 'retire': {
+        const it = items.find(x => x.id === id);
+        if (!it) return;
+        if (it.retired) { it.retired = false; it.retiredAt = null; }
+        else { it.retired = true; it.retiredAt = new Date().toISOString().slice(0, 10); }
+        render();
+        return;
+      }
+      case 'wishEdit': wishDraft = null; push('wishEditor', id); return;
+      case 'wishCancel': wishDraft = null; pop(); return;
+      case 'wishSave': commitWish(); return;
+      case 'wishIcon': wishDraft.icon = v; render(); return;
+      case 'wishDel': wishes = wishes.filter(x => x.id !== id); render(); return;
       case 'filter': filter = v || null; render(); return;
       case 'cat': push('category', v); return;
       case 'settings': sheet = sheetSettings(); render(); return;
@@ -1156,6 +1453,21 @@ document.body.addEventListener('click', e => {
 });
 
 document.body.addEventListener('input', e => {
+  const wf = e.target.dataset.wf;
+  if (wf && wishDraft) {
+    const raw = e.target.value;
+    if (wf === 'name') wishDraft.name = raw;
+    if (wf === 'price') wishDraft.price = Math.round((Number(raw) || 0) * 100) / 100;
+    if (wf === 'link') wishDraft.link = raw;
+    if (wf === 'note') wishDraft.note = raw;
+    const ok = !!wishDraft.name.trim();
+    document.querySelectorAll('[data-act="wishSave"]').forEach(b => {
+      b.disabled = !ok;
+      b.classList.toggle('off', !ok);
+      b.classList.toggle('disabled', !ok);
+    });
+    return;
+  }
   const f = e.target.dataset.f;
   if (f && draft) {
     const raw = e.target.value;
@@ -1202,6 +1514,10 @@ function readImage(file) {
 }
 
 document.body.addEventListener('change', e => {
+  if (e.target.dataset.wish) {
+    toggleWishFulfilled(e.target.dataset.wish, e.target.checked);
+    return;
+  }
   if (e.target.id === 'fileIn') {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -1214,7 +1530,7 @@ const alertedFloor = new Set();
 let floorQueue = [];
 
 function checkFloorAlerts() {
-  floorQueue = items.filter(it => reachedFloor(it) && !alertedFloor.has(it.id));
+  floorQueue = items.filter(it => !it.retired && reachedFloor(it) && !alertedFloor.has(it.id));
   floorQueue.forEach(it => alertedFloor.add(it.id));
   presentFloorAlert();
 }

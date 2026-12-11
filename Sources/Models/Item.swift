@@ -12,6 +12,9 @@ final class Item {
     var formula: String
     var note: String
     var floorPrice: Double?
+    var isFavorite: Bool
+    var isRetired: Bool
+    var retiredAt: Date?
     var createdAt: Date
     var updatedAt: Date
     var tag: Tag?
@@ -26,6 +29,9 @@ final class Item {
         formula: String = FormulaPreset.decliningBalance.expression,
         note: String = "",
         floorPrice: Double? = nil,
+        isFavorite: Bool = false,
+        isRetired: Bool = false,
+        retiredAt: Date? = nil,
         tag: Tag? = nil
     ) {
         self.name = name
@@ -37,6 +43,9 @@ final class Item {
         self.formula = formula
         self.note = note
         self.floorPrice = floorPrice
+        self.isFavorite = isFavorite
+        self.isRetired = isRetired
+        self.retiredAt = retiredAt
         self.tag = tag
         self.createdAt = .now
         self.updatedAt = .now
@@ -53,14 +62,28 @@ extension Item {
         )
     }
 
-    var usedDays: Double {
-        max(0, Date.now.timeIntervalSince(purchaseDate) / 86_400)
+    var isInUse: Bool { !isRetired }
+
+    /// 退役后金额属性全部停在退役那一刻，不再随时间变化
+    var valueDate: Date { retiredAt ?? .now }
+
+    func daysUsed(until date: Date) -> Double {
+        max(0, date.timeIntervalSince(purchaseDate) / 86_400)
     }
 
-    /// 按公式口径，从购买到今天平均每天折旧掉多少；不足一天或公式算不出值时为 nil
+    var usedDays: Double {
+        daysUsed(until: valueDate)
+    }
+
+    /// 按公式口径，从购买到结算日平均每天折旧掉多少；不足一天或公式算不出值时为 nil
+    func spendPerDay(until date: Date) -> Double? {
+        let days = daysUsed(until: date)
+        guard days >= 1, let value = remainingValue(at: date) else { return nil }
+        return ((purchasePrice - value) / days).roundedToCents
+    }
+
     var dailySpend: Double? {
-        guard usedDays >= 1, let value = remainingValue() else { return nil }
-        return ((purchasePrice - value) / usedDays).roundedToCents
+        spendPerDay(until: valueDate)
     }
 
     var categoryName: String {
@@ -71,22 +94,22 @@ extension Item {
         "已用 \(Int(usedDays)) 天"
     }
 
-    func remainingValue(at date: Date = .now) -> Double? {
-        guard let value = try? FormulaEvaluator.evaluate(formula, variables: formulaInput.variables(at: date)) else {
+    func remainingValue(at date: Date? = nil) -> Double? {
+        guard let value = try? FormulaEvaluator.evaluate(formula, variables: formulaInput.variables(at: date ?? valueDate)) else {
             return nil
         }
         return value.roundedToCents
     }
 
     /// 剩余价值衰减到预期底价（含）就该提醒更换了；没填底价或公式算不出值时不提醒
-    func hasReachedFloor(at date: Date = .now) -> Bool {
+    func hasReachedFloor(at date: Date? = nil) -> Bool {
         guard let floorPrice, let value = remainingValue(at: date) else { return false }
         return value <= floorPrice
     }
 
     var formulaError: FormulaError? {
         do {
-            _ = try FormulaEvaluator.evaluate(formula, variables: formulaInput.variables())
+            _ = try FormulaEvaluator.evaluate(formula, variables: formulaInput.variables(at: valueDate))
             return nil
         } catch let error as FormulaError {
             return error

@@ -7,6 +7,6 @@ struct ItemTrackerApp: App {
         WindowGroup {
             RootView()
         }
-        .modelContainer(for: [Item.self, Tag.self])
+        .modelContainer(for: [Item.self, Tag.self, Wish.self])
     }
 }

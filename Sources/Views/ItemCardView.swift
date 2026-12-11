@@ -19,6 +19,20 @@ struct ItemCardView: View {
             }
             .frame(height: 116)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(alignment: .topLeading) {
+                if item.isRetired {
+                    RetiredBadge()
+                        .padding(6)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if item.isFavorite {
+                    Image(systemName: "star.fill")
+                        .font(.caption)
+                        .foregroundStyle(.yellow)
+                        .padding(7)
+                }
+            }
 
             Text(item.name)
                 .font(.subheadline.weight(.semibold))
@@ -30,7 +44,18 @@ struct ItemCardView: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .categoryCardBackground(item.cardColor)
+        .itemCardBackground(item)
+    }
+}
+
+struct RetiredBadge: View {
+    var body: some View {
+        Text("已退役")
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(AssetColor.gray.color, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 }
 

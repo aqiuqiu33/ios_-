@@ -80,6 +80,13 @@ struct ItemDetailView: View {
                             }
                         }
 
+                        if item.isRetired, let retiredAt = item.retiredAt {
+                            row("退役日期") {
+                                Text(retiredAt.shortDateText)
+                                    .foregroundStyle(AppTheme.secondary)
+                            }
+                        }
+
                         VStack(alignment: .leading, spacing: 6) {
                             Text("价值公式")
                                 .font(.subheadline)
@@ -124,10 +131,14 @@ struct ItemDetailView: View {
         .background(AppTheme.page)
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("编辑") { isEditing = true }
             }
+        }
+        .safeAreaInset(edge: .bottom) {
+            actionBar
         }
         .sheet(isPresented: $isEditing) {
             NavigationStack {
@@ -141,6 +152,43 @@ struct ItemDetailView: View {
         ) {
             Button("删除", role: .destructive) { delete() }
         }
+    }
+
+    /// 底部导航条：只有收藏、标记退役两个功能，白卡 + 蓝卡
+    private var actionBar: some View {
+        HStack(spacing: 12) {
+            Button {
+                item.isFavorite.toggle()
+                item.updatedAt = .now
+                try? modelContext.save()
+            } label: {
+                Label(item.isFavorite ? "已收藏" : "收藏", systemImage: item.isFavorite ? "star.fill" : "star")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(item.isFavorite ? AppTheme.accent : .primary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(AppTheme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(PressScaleButtonStyle())
+
+            Button {
+                toggleRetire()
+            } label: {
+                Label(
+                    item.isRetired ? "恢复在用" : "标记退役",
+                    systemImage: item.isRetired ? "arrow.uturn.backward" : "archivebox"
+                )
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(PressScaleButtonStyle())
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 10)
+        .background(.regularMaterial)
     }
 
     @ViewBuilder
@@ -160,6 +208,13 @@ struct ItemDetailView: View {
         .frame(height: 240)
         .frame(maxWidth: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.cardRadius, style: .continuous))
+        .overlay(alignment: .topLeading) {
+            if item.isRetired {
+                RetiredBadge()
+                    .padding(12)
+            }
+        }
+        .opacity(item.isRetired ? 0.6 : 1)
     }
 
     private func row<Content: View>(_ label: String, @ViewBuilder value: () -> Content) -> some View {
@@ -180,6 +235,18 @@ struct ItemDetailView: View {
             Text(value)
                 .font(.subheadline.weight(.medium))
         }
+    }
+
+    private func toggleRetire() {
+        if item.isRetired {
+            item.isRetired = false
+            item.retiredAt = nil
+        } else {
+            item.isRetired = true
+            item.retiredAt = .now
+        }
+        item.updatedAt = .now
+        try? modelContext.save()
     }
 
     private func delete() {

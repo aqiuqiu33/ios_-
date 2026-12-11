@@ -6,9 +6,14 @@ struct AssetSummaryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("总资产价值(元)")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.6))
+                HStack(spacing: 6) {
+                    Text("我的资产")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
+                    Text("\(totals.inUseCount)件")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.9))
+                }
                 Text(totals.remainingValue.currencyText)
                     .font(.system(size: 32, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
@@ -20,8 +25,6 @@ struct AssetSummaryCard: View {
                 metric(title: "总投入", value: totals.purchaseValue.compactCurrencyText)
                 separator
                 metric(title: "已折旧", value: totals.depreciated.compactCurrencyText)
-                separator
-                metric(title: "物品数", value: "\(totals.itemCount) 件")
             }
         }
         .padding(20)

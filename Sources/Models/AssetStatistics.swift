@@ -15,7 +15,9 @@ struct CategoryStat: Identifiable {
 struct AssetTotals {
     var remainingValue: Double = 0
     var purchaseValue: Double = 0
-    var itemCount: Int = 0
+    var inUseCount: Int = 0
+    var totalCount: Int = 0
+    var inUseDailySpend: Double = 0
 
     var depreciated: Double { (purchaseValue - remainingValue).roundedToCents }
 }
@@ -28,10 +30,15 @@ enum AssetStatistics {
         for item in items {
             totals.remainingValue += item.remainingValue() ?? 0
             totals.purchaseValue += item.purchasePrice
+            if item.isInUse {
+                totals.inUseCount += 1
+                totals.inUseDailySpend += item.dailySpend ?? 0
+            }
         }
         totals.remainingValue = totals.remainingValue.roundedToCents
         totals.purchaseValue = totals.purchaseValue.roundedToCents
-        totals.itemCount = items.count
+        totals.inUseDailySpend = totals.inUseDailySpend.roundedToCents
+        totals.totalCount = items.count
         return totals
     }
 

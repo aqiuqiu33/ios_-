@@ -39,6 +39,12 @@ extension View {
             }
         }
     }
+
+    /// 退役物品统一褪成灰色并降低不透明度
+    func itemCardBackground(_ item: Item) -> some View {
+        categoryCardBackground(item.isRetired ? AssetColor.gray.color : item.cardColor)
+            .opacity(item.isRetired ? 0.55 : 1)
+    }
 }
 
 struct Card<Content: View>: View {

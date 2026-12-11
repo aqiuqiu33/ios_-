@@ -62,9 +62,19 @@ struct ItemCardRow: View {
             )
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(item.name)
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(item.name)
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(1)
+                    if item.isFavorite {
+                        Image(systemName: "star.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.yellow)
+                    }
+                    if item.isRetired {
+                        RetiredBadge()
+                    }
+                }
                 ItemMetaTags(item: item)
                 ItemCostRows(item: item)
             }
@@ -73,6 +83,6 @@ struct ItemCardRow: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .categoryCardBackground(item.cardColor)
+        .itemCardBackground(item)
     }
 }
