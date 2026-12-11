@@ -245,6 +245,31 @@
   .falert .ft { font-size: 17px; font-weight: 600; padding: 20px 16px 6px; }
   .falert .fm { font-size: 13px; color: #3a3a3c; line-height: 1.5; padding: 0 16px 18px; }
   .falert .fb { border-top: .5px solid rgba(60,60,67,.29); padding: 11px 0; font-size: 17px; color: #007AFF; cursor: pointer; }
+
+  /* 卡片上的两项金额属性 */
+  .costs { margin-top: 6px; font-size: 11px; color: var(--sec); line-height: 1.7; }
+  .crow { display: flex; justify-content: space-between; gap: 6px; }
+  .crow b { color: var(--ink); font-weight: 600; }
+
+  /* 输入框：内嵌底色 + 聚焦描边 */
+  .field { background: var(--page); border-radius: 12px; padding: 12px; border: 1.5px solid transparent; transition: border-color .18s ease, box-shadow .18s ease; }
+  .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,122,255,.12); }
+  .field textarea { width: 100%; border: 0; outline: 0; background: none; resize: none; font-family: inherit; font-size: 15px; line-height: 1.5; color: var(--ink); }
+  .field.mono textarea { font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+  /* 轮盘选择 */
+  .wheel-wrap { position: relative; }
+  .wheel-wrap::before { content: ''; position: absolute; left: 10px; right: 10px; top: 50%; height: 40px; margin-top: -20px; background: rgba(120,120,128,.14); border-radius: 8px; pointer-events: none; }
+  .wheels { display: flex; }
+  .wheel { flex: 1; height: 200px; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; position: relative; z-index: 1; }
+  .wheel::-webkit-scrollbar { display: none; }
+  .wheel-pad { height: 80px; }
+  .wheel-item { height: 40px; line-height: 40px; text-align: center; font-size: 17px; color: var(--sec); scroll-snap-align: center; cursor: pointer; }
+  .wheel-item.on { color: var(--ink); font-weight: 600; }
+
+  /* 分组卡片入场：错峰上浮 + 淡入 + 微放大 */
+  @keyframes cardIn { from { opacity: 0; transform: translateY(26px) scale(.97); } to { opacity: 1; transform: none; } }
+  .anim { opacity: 0; animation: cardIn .55s cubic-bezier(.2,.8,.25,1) forwards; }
 </style>
 </head>
 <body>
@@ -257,7 +282,7 @@
   <div class="flow"><b>③ 分类统计</b>切到「统计」标签：环形图 + 占比 + 分类排行，点进分类看该类别下的物品。</div>
   <div class="flow"><b>④ 分类管理</b>首页左上角齿轮：新建、改名、换颜色图标、删除（物品不丢，转为未分类）。</div>
   <div class="flow"><b>⑤ 底价提醒</b>编辑物品时填「预期底价」，剩余价值衰减到该值（含）时打开 App 会弹窗提醒更换。</div>
-  <div class="warn">卡片底色按分类着色，时间标签跟分类同色、剩余价值用绿色标签，两排分开。金额统一 ￥ 并保留两位小数。图片行支持真实上传（选本地照片，自动缩到长边 900），没照片时退回分类图标。数据是演示数据，刷新即重置。</div>
+  <div class="warn">卡片底色按分类着色，时间标签跟分类同色、剩余价值用绿色标签，两排分开，下面再列购买时价值与按公式折算的每天花费。金额统一 ￥ 并保留两位小数。编辑页的预计寿命和常用公式都改成点开轮盘选择（默认余额递减），备注与公式输入框带聚焦描边，分组卡片错峰入场。图片行支持真实上传（选本地照片，自动缩到长边 900），没照片时退回分类图标。数据是演示数据，刷新即重置。</div>
 </div>
 
 <div class="phone">
@@ -480,7 +505,13 @@ function valueOf(it, at = NOW) {
   try { return Math.round(evaluate(it.formula, varsOf(it, at)) * 100) / 100; } catch { return null; }
 }
 function usedDays(it) { return Math.max(0, Math.floor((NOW - new Date(it.purchaseDate)) / 86400000)); }
-function dailyOf(it) { const d = (NOW - new Date(it.purchaseDate)) / 86400000; return d >= 1 ? Math.round(it.purchasePrice / d * 100) / 100 : null; }
+/* 按公式口径：从购买到今天，平均每天折旧掉多少 */
+function dailySpendOf(it) {
+  const d = (NOW - new Date(it.purchaseDate)) / 86400000;
+  const v = valueOf(it);
+  if (d < 1 || v === null) return null;
+  return Math.round((it.purchasePrice - v) / d * 100) / 100;
+}
 function hasFloor(it) {
   const f = it.floorPrice;
   return !(f === null || f === undefined || f === '' || Number.isNaN(+f));
@@ -577,6 +608,15 @@ function tagsHtml(it) {
   return `<div class="trow">${date}</div><div class="trow">${price}</div>`;
 }
 
+/* 卡片上的两项金额属性：购买时价值、按公式折算的每天花费 */
+function costRowsHtml(it) {
+  const spend = dailySpendOf(it);
+  return `<div class="costs">
+    <div class="crow"><span>购买时价值</span><b>${money(it.purchasePrice)}</b></div>
+    <div class="crow"><span>每天花费</span><b>${spend === null ? '—' : money(spend)}</b></div>
+  </div>`;
+}
+
 /* ---------- 首页 ---------- */
 function screenHome() {
   const cats = [...new Set(items.map(catName))];
@@ -613,6 +653,7 @@ function gridHtml(list) {
       <div class="thumb">${thumbHtml(it)}</div>
       <div class="nm">${esc(it.name)}</div>
       ${tagsHtml(it)}
+      ${costRowsHtml(it)}
     </div>`).join('')}</div>`;
 }
 
@@ -634,14 +675,14 @@ function screenDetail(id) {
         ${v === null ? `<div style="color:#FF3B30;font-size:15px;margin-top:4px">${esc(errText(it))}</div>` : `<div class="value-now">${money(v)}</div>`}
         <div class="mini">
           <div><i>已折旧</i><b>${money(it.purchasePrice - (v ?? 0))}</b></div>
-          <div><i>日均成本</i><b>${dailyOf(it) === null ? '—' : money(dailyOf(it))}</b></div>
+          <div><i>每天花费</i><b>${dailySpendOf(it) === null ? '—' : money(dailySpendOf(it))}</b></div>
           <div><i>残值率</i><b>${pct(it.residualRate)}</b></div>
         </div>
       </div>
       <div class="card">
         <h3>物品信息</h3>
         <div class="kv"><span>分类</span>${tagChip(catName(it), catColor(it), catIcon(it))}</div>
-        <div class="kv"><span>购入价</span><span class="v">${money(it.purchasePrice)}</span></div>
+        <div class="kv"><span>购买时价值</span><span class="v">${money(it.purchasePrice)}</span></div>
         <div class="kv"><span>购入日期</span><span class="v">${dateText(it.purchaseDate)}</span></div>
         <div class="kv"><span>已用天数</span><span class="v">${usedDays(it)} 天</span></div>
         <div class="kv"><span>预计寿命</span><span class="v">${it.lifespanDays} 天</span></div>
@@ -662,19 +703,34 @@ function errText(it) {
 }
 
 /* ---------- 编辑 ---------- */
+const UNIT_DAYS = { day: 1, month: 30.4375, year: 365.25 };
+const UNIT_LABEL = { day: '天', month: '月', year: '年' };
+const UNIT_MAX = { day: 365, month: 36, year: 30 };
+const UNITS = ['day', 'month', 'year'];
+
+function bestUnit(days) {
+  return days % 365 === 0 && days >= 365 ? 'year' : days % 30 === 0 ? 'month' : 'day';
+}
+function lifeCountOf(it) {
+  const u = it.lifeUnit || 'year';
+  return Math.min(UNIT_MAX[u], Math.max(1, Math.round(it.lifespanDays / UNIT_DAYS[u])));
+}
+function lifeText(it) { return `${lifeCountOf(it)} ${UNIT_LABEL[it.lifeUnit || 'year']}`; }
+function presetTitle() {
+  const hit = PRESETS.find(p => p[1] === draft.formula);
+  return hit ? hit[0] : '自定义';
+}
+
 function screenEditor(id) {
   if (!draft) {
     const src = id ? items.find(x => x.id === id) : null;
-    draft = src ? { ...src } : {
+    draft = src ? { ...src, lifeUnit: bestUnit(src.lifespanDays) } : {
       id: 'i' + Date.now(), name: '', emoji: '', image: null, tagId: null, purchasePrice: 0,
-      purchaseDate: new Date().toISOString().slice(0, 10), lifespanDays: 365,
-      residualRate: 0.1, formula: DEFAULT_FORMULA, floorPrice: null, note: ''
+      purchaseDate: new Date().toISOString().slice(0, 10), lifespanDays: 365, lifeUnit: 'year',
+      residualRate: 0.1, formula: PRESETS[1][1], floorPrice: null, note: ''
     };
     draft.isNew = !src;
   }
-  const unit = draft.lifespanDays % 365 === 0 && draft.lifespanDays >= 365 ? 'year'
-    : draft.lifespanDays % 30 === 0 ? 'month' : 'day';
-  const unitDays = { day: 1, month: 30.4375, year: 365.25 }[unit];
   const err = (() => { try { evaluate(draft.formula, varsOf(draft)); return null; } catch (e) { return e.message; } })();
   const val = err ? null : evaluate(draft.formula, varsOf(draft));
   const ok = draft.name.trim() && !err;
@@ -686,7 +742,7 @@ function screenEditor(id) {
       <div class="right"><button class="${ok ? '' : 'disabled'}" data-act="save">保存</button></div>
     </div>
     <div class="pad" style="padding-top:16px">
-      <div class="group">
+      <div class="group anim" style="animation-delay:0s">
         <div class="glbl">基础信息</div>
         <div class="rows">
           <div class="r"><span class="lab">资产名称</span><input data-f="name" value="${esc(draft.name)}" placeholder="请输入"></div>
@@ -703,31 +759,27 @@ function screenEditor(id) {
         <div class="gfoot">服饰、收藏这类外观差异大的物品建议上传实物照片，卡片缩略图会直接显示照片而不只是图标。</div>
       </div>
 
-      <div class="group">
+      <div class="group anim" style="animation-delay:.07s">
         <div class="glbl">购入信息</div>
         <div class="rows">
           <div class="r"><span class="lab">购入价格</span><input data-f="price" type="number" inputmode="decimal" step="0.01" value="${draft.purchasePrice}"></div>
           <div class="r"><span class="lab">购入日期</span><input data-f="date" type="date" value="${draft.purchaseDate}" max="2026-12-08"></div>
-          <div class="r"><span class="lab">预计寿命</span><input data-f="life" type="number" inputmode="decimal" step="0.1" value="${(draft.lifespanDays / unitDays).toFixed(draft.lifespanDays % unitDays ? 1 : 0)}">
-            <select data-f="unit"><option value="day">天</option><option value="month" ${unit === 'month' ? 'selected' : ''}>月</option><option value="year" ${unit === 'year' ? 'selected' : ''}>年</option></select></div>
+          <div class="r"><span class="lab">预计寿命</span><button class="pick" data-act="openLife"><span class="val">${lifeText(draft)}</span><span class="chev">›</span></button></div>
           <div class="r"><span class="lab">残值率</span><input data-f="rate" type="number" inputmode="decimal" step="0.1" value="${(draft.residualRate * 100).toFixed(1)}"><span class="tail">%</span></div>
           <div class="r"><span class="lab">预期底价</span><input data-f="floor" type="number" inputmode="decimal" step="0.01" placeholder="不填则不提醒" value="${hasFloor(draft) ? draft.floorPrice : ''}"></div>
         </div>
         <div class="gfoot">剩余价值衰减到底价（含）时，打开 App 会弹窗提醒该更换了。</div>
       </div>
 
-      <div class="group">
+      <div class="group anim" style="animation-delay:.14s">
         <div class="glbl">价值公式</div>
         <div class="rows" style="padding:14px">
-          <textarea data-f="formula" spellcheck="false" style="width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px">${esc(draft.formula)}</textarea>
+          <div class="field mono"><textarea data-f="formula" spellcheck="false" rows="2" placeholder="输入公式，例如 price * (1 - days / lifespan)">${esc(draft.formula)}</textarea></div>
           <div class="vchips" style="margin-top:10px">
             ${['price', 'days', 'months', 'years', 'lifespan', 'rate'].map(v => `<button class="vchip" data-act="var" data-v="${v}">${v}</button>`).join('')}
           </div>
-          <select data-f="preset" style="width:100%;text-align:left;text-align-last:left;color:#3a3a3c;font-size:15px;background:none;border:0;padding:4px 0 12px">
-            <option value="">套用常用公式…</option>
-            ${PRESETS.map(p => `<option value="${esc(p[1])}">${p[0]}</option>`).join('')}
-          </select>
-          <div style="border-top:.5px solid var(--line);padding-top:12px" id="fprev">
+          <div class="r" style="padding:12px 0 0"><span class="lab">常用公式</span><button class="pick" data-act="openPreset"><span class="val">${presetTitle()}</span><span class="chev">›</span></button></div>
+          <div style="border-top:.5px solid var(--line);padding-top:12px;margin-top:12px" id="fprev">
             ${err ? `<div style="color:#FF3B30;font-size:13px">${esc(err)}</div>`
               : `<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;color:var(--sec)">按今天计算</span><span style="font-size:17px;font-weight:600;color:var(--accent)">${money(val)}</span></div>`}
           </div>
@@ -743,12 +795,12 @@ function screenEditor(id) {
         </div>
       </div>
 
-      <div class="group">
+      <div class="group anim" style="animation-delay:.21s">
         <div class="glbl">备注</div>
-        <div class="rows" style="padding:6px 14px"><textarea data-f="note" placeholder="记录这件物品的故事">${esc(draft.note)}</textarea></div>
+        <div class="rows" style="padding:14px"><div class="field"><textarea data-f="note" rows="3" placeholder="记录这件物品的故事">${esc(draft.note)}</textarea></div></div>
       </div>
 
-      <button class="save ${ok ? '' : 'off'}" data-act="save" ${ok ? '' : 'disabled'}>保存</button>
+      <button class="save anim ${ok ? '' : 'off'}" style="animation-delay:.28s" data-act="save" ${ok ? '' : 'disabled'}>保存</button>
     </div>
   </div>`;
 }
@@ -807,7 +859,7 @@ function screenCategory(name) {
       ${list.map(it =>
         `<button class="rowitem" style="background:${catColor(it)}2B" data-act="detail" data-id="${it.id}">
           <div class="thumb">${thumbHtml(it)}</div>
-          <div class="mid"><b>${esc(it.name)}</b>${tagsHtml(it)}</div>
+          <div class="mid"><b>${esc(it.name)}</b>${tagsHtml(it)}${costRowsHtml(it)}</div>
         </button>`).join('')}
     </div>
   </div>`;
@@ -917,6 +969,8 @@ function render() {
   bar.style.display = showTab ? 'flex' : 'none';
   bar.innerHTML = Object.keys(TAB_ICONS).map(k =>
     `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${TAB_ICONS[k]}<span>${k === 'home' ? '物品' : '统计'}</span></button>`).join('');
+
+  initWheels();
 }
 
 function toast(msg) {
@@ -940,6 +994,92 @@ function refreshFormulaPreview() {
     if (b.tagName === 'BUTTON') { b.disabled = !ok; b.classList.toggle('off', !ok); }
   });
   document.querySelectorAll('.nav [data-act="save"]').forEach(b => b.classList.toggle('disabled', !ok));
+}
+
+/* ---------- 轮盘选择 ---------- */
+const WHEEL_ITEM_H = 40;
+let wheelCommit = null;
+
+function wheelSheetHtml(title, cols) {
+  return `<div class="sh-nav"><div style="width:44px"></div><div class="t">${title}</div>
+    <button class="linkbtn" data-act="closeSheet">完成</button></div>
+    <div class="wheel-wrap"><div class="wheels">
+      ${cols.map(c => `<div class="wheel" data-col="${c.col}" data-sel="${c.sel}">
+        <div class="wheel-pad"></div>
+        ${c.items.map((t, i) => `<div class="wheel-item${i === c.sel ? ' on' : ''}" data-i="${i}">${esc(t)}</div>`).join('')}
+        <div class="wheel-pad"></div>
+      </div>`).join('')}
+    </div></div>`;
+}
+
+function initWheels() {
+  document.querySelectorAll('.wheel').forEach(w => {
+    w.scrollTop = Number(w.dataset.sel || 0) * WHEEL_ITEM_H;
+    const mark = i => w.querySelectorAll('.wheel-item').forEach((el, k) => el.classList.toggle('on', k === i));
+    let timer = null;
+    w.addEventListener('scroll', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const max = w.children.length - 3;
+        const i = Math.max(0, Math.min(max, Math.round(w.scrollTop / WHEEL_ITEM_H)));
+        mark(i);
+        if (wheelCommit) wheelCommit(w.dataset.col, i);
+      }, 120);
+    }, { passive: true });
+    w.addEventListener('click', e => {
+      const el = e.target.closest('.wheel-item');
+      if (el) w.scrollTo({ top: Number(el.dataset.i) * WHEEL_ITEM_H, behavior: 'smooth' });
+    });
+  });
+}
+
+/* 单位变了：寿命天数不动，只让数量轮盘按新单位重新取整 */
+function rebuildCountWheel() {
+  const w = document.querySelector('.wheel[data-col="count"]');
+  if (!w) return;
+  const max = UNIT_MAX[draft.lifeUnit];
+  const sel = lifeCountOf(draft);
+  w.innerHTML = '<div class="wheel-pad"></div>' +
+    Array.from({ length: max }, (_, i) => `<div class="wheel-item${i === sel - 1 ? ' on' : ''}" data-i="${i}">${i + 1}</div>`).join('') +
+    '<div class="wheel-pad"></div>';
+  w.scrollTop = (sel - 1) * WHEEL_ITEM_H;
+}
+
+function openLifespanWheel() {
+  const u = draft.lifeUnit;
+  wheelCommit = (col, i) => {
+    if (col === 'count') {
+      draft.lifespanDays = Math.max(1, Math.round((i + 1) * UNIT_DAYS[draft.lifeUnit]));
+    } else {
+      draft.lifeUnit = UNITS[i];
+      rebuildCountWheel();
+    }
+    const lab = document.querySelector('[data-act="openLife"] .val');
+    if (lab) lab.textContent = lifeText(draft);
+    refreshFormulaPreview();
+  };
+  sheet = wheelSheetHtml('预计寿命', [
+    { col: 'count', items: Array.from({ length: UNIT_MAX[u] }, (_, i) => String(i + 1)), sel: lifeCountOf(draft) - 1 },
+    { col: 'unit', items: UNITS.map(u2 => UNIT_LABEL[u2]), sel: UNITS.indexOf(u) }
+  ]);
+  render();
+}
+
+function openPresetWheel() {
+  wheelCommit = (col, i) => {
+    draft.formula = PRESETS[i][1];
+    const ta = document.querySelector('[data-f="formula"]');
+    if (ta) ta.value = draft.formula;
+    const lab = document.querySelector('[data-act="openPreset"] .val');
+    if (lab) lab.textContent = presetTitle();
+    refreshFormulaPreview();
+  };
+  sheet = wheelSheetHtml('常用公式', [{
+    col: 'preset',
+    items: PRESETS.map(p => p[0]),
+    sel: Math.max(0, PRESETS.findIndex(p => p[1] === draft.formula))
+  }]);
+  render();
 }
 
 /* ---------- 事件 ---------- */
@@ -999,7 +1139,9 @@ document.body.addEventListener('click', e => {
         render();
         document.querySelector('[data-f="formula"]').focus();
         return;
-      case 'closeSheet': sheet = null; render(); return;
+      case 'closeSheet': sheet = null; wheelCommit = null; render(); return;
+      case 'openLife': openLifespanWheel(); return;
+      case 'openPreset': openPresetWheel(); return;
       case 'floorOk': presentFloorAlert(); return;
     }
     return;
@@ -1023,11 +1165,6 @@ document.body.addEventListener('input', e => {
     if (f === 'date') draft.purchaseDate = raw;
     if (f === 'rate') draft.residualRate = (Number(raw) || 0) / 100;
     if (f === 'floor') draft.floorPrice = raw === '' ? null : Math.round((Number(raw) || 0) * 100) / 100;
-    if (f === 'life') {
-      const u = document.querySelector('[data-f="unit"]').value;
-      const days = { day: 1, month: 30.4375, year: 365.25 }[u];
-      draft.lifespanDays = Math.max(1, Math.round((Number(raw) || 0) * days));
-    }
     if (f === 'formula') draft.formula = raw;
     refreshFormulaPreview();
     return;
@@ -1069,22 +1206,6 @@ document.body.addEventListener('change', e => {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (file && draft) readImage(file);
-    return;
-  }
-  if (!draft) return;
-  const UNIT_DAYS = { day: 1, month: 30.4375, year: 365.25 };
-  if (e.target.dataset.f === 'unit') {
-    const days = UNIT_DAYS[e.target.value];
-    const shown = Number(document.querySelector('[data-f="life"]').value) || 0;
-    draft.lifespanDays = Math.max(1, Math.round(shown * days));
-    document.querySelector('[data-f="life"]').value = +(draft.lifespanDays / days).toFixed(draft.lifespanDays % days ? 1 : 0);
-    refreshFormulaPreview();
-    return;
-  }
-  if (e.target.dataset.f === 'life') { refreshFormulaPreview(); return; }
-  if (e.target.dataset.f === 'preset' && e.target.value) {
-    draft.formula = e.target.value;
-    render();
   }
 });
 
@@ -1119,6 +1240,7 @@ function commitDraft() {
   try { evaluate(draft.formula, varsOf(draft)); } catch { return; }
   const clean = { ...draft };
   delete clean.isNew;
+  delete clean.lifeUnit;
   const at = items.findIndex(x => x.id === clean.id);
   if (at >= 0) items[at] = clean; else items.unshift(clean);
   draft = null;

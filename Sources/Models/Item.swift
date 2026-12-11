@@ -23,7 +23,7 @@ final class Item {
         purchaseDate: Date = .now,
         lifespanDays: Int = 365,
         residualRate: Double = 0.1,
-        formula: String = FormulaPreset.straightLine.expression,
+        formula: String = FormulaPreset.decliningBalance.expression,
         note: String = "",
         floorPrice: Double? = nil,
         tag: Tag? = nil
@@ -57,9 +57,10 @@ extension Item {
         max(0, Date.now.timeIntervalSince(purchaseDate) / 86_400)
     }
 
-    var dailyCost: Double? {
-        guard usedDays >= 1 else { return nil }
-        return (purchasePrice / usedDays).roundedToCents
+    /// 按公式口径，从购买到今天平均每天折旧掉多少；不足一天或公式算不出值时为 nil
+    var dailySpend: Double? {
+        guard usedDays >= 1, let value = remainingValue() else { return nil }
+        return ((purchasePrice - value) / usedDays).roundedToCents
     }
 
     var categoryName: String {

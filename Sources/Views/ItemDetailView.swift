@@ -35,7 +35,7 @@ struct ItemDetailView: View {
                         HStack {
                             statBlock("已折旧", (item.purchasePrice - (item.remainingValue() ?? 0)).currencyText)
                             Spacer()
-                            statBlock("日均成本", item.dailyCost?.currencyText ?? "—")
+                            statBlock("每天花费", item.dailySpend?.currencyText ?? "—")
                             Spacer()
                             statBlock("残值", item.residualRate.percentText)
                         }
@@ -55,7 +55,7 @@ struct ItemDetailView: View {
                                 icon: item.tag?.icon ?? Tag.uncategorizedIcon
                             )
                         }
-                        row("购入价") { Text(item.purchasePrice.currencyText).foregroundStyle(AppTheme.secondary) }
+                        row("购买时价值") { Text(item.purchasePrice.currencyText).foregroundStyle(AppTheme.secondary) }
                         row("购入日期") {
                             Text(item.purchaseDate.shortDateText)
                                 .foregroundStyle(AppTheme.secondary)

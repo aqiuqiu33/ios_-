@@ -25,6 +25,8 @@ struct ItemCardView: View {
                 .lineLimit(1)
 
             ItemMetaTags(item: item)
+
+            ItemCostRows(item: item)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -60,6 +62,30 @@ struct ItemMetaTags: View {
                     .padding(.vertical, 4)
                     .background(Color.red, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
+        }
+    }
+}
+
+/// 卡片上的两项金额属性：购买时价值、按公式折算的每天花费
+struct ItemCostRows: View {
+    let item: Item
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            costRow("购买时价值", item.purchasePrice.currencyText)
+            costRow("每天花费", item.dailySpend.map { $0.currencyText } ?? "—")
+        }
+        .font(.caption2)
+        .foregroundStyle(AppTheme.secondary)
+    }
+
+    private func costRow(_ label: String, _ value: String) -> some View {
+        HStack(spacing: 4) {
+            Text(label)
+            Spacer(minLength: 4)
+            Text(value)
+                .fontWeight(.medium)
+                .foregroundStyle(.primary)
         }
     }
 }

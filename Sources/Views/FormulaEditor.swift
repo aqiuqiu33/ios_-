@@ -4,13 +4,29 @@ struct FormulaEditor: View {
     @Binding var formula: String
     let preview: Result<Double, Error>
 
+    @FocusState private var isFormulaFocused: Bool
+    @State private var isPresentingPresetPicker = false
+
+    private var currentPreset: FormulaPreset? {
+        FormulaPreset.allCases.first { $0.expression == formula }
+    }
+
+    private var presetSelection: Binding<FormulaPreset> {
+        Binding(
+            get: { currentPreset ?? .decliningBalance },
+            set: { formula = $0.expression }
+        )
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            TextField("输入公式", text: $formula, axis: .vertical)
+            TextField("输入公式，例如 price * (1 - days / lifespan)", text: $formula, axis: .vertical)
                 .font(.system(.body, design: .monospaced))
                 .lineLimit(2...5)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
+                .focused($isFormulaFocused)
+                .editorField(isFormulaFocused)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -30,16 +46,40 @@ struct FormulaEditor: View {
                 }
             }
 
-            Menu {
-                ForEach(FormulaPreset.allCases) { preset in
-                    Button(preset.title) { formula = preset.expression }
-                }
+            Button {
+                isPresentingPresetPicker = true
             } label: {
-                Label("套用常用公式", systemImage: "function")
-                    .font(.subheadline)
+                HStack(spacing: 8) {
+                    Image(systemName: "function")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(AppTheme.accent)
+                    Text("常用公式")
+                        .font(.subheadline)
+                        .foregroundStyle(.primary)
+                    Spacer(minLength: 8)
+                    Text(currentPreset?.title ?? "自定义")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.secondary)
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.placeholder)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .background(AppTheme.inner, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-
-            Divider()
+            .buttonStyle(.plain)
+            .sheet(isPresented: $isPresentingPresetPicker) {
+                WheelSheet(title: "常用公式") {
+                    Picker("常用公式", selection: presetSelection) {
+                        ForEach(FormulaPreset.allCases) { preset in
+                            Text(preset.title).tag(preset)
+                        }
+                    }
+                    .pickerStyle(.wheel)
+                    .labelsHidden()
+                }
+            }
 
             switch preview {
             case .success(let value):
@@ -49,14 +89,22 @@ struct FormulaEditor: View {
                         .foregroundStyle(AppTheme.secondary)
                     Spacer()
                     Text(value.currencyText)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.system(.title3, design: .rounded).weight(.semibold))
                         .foregroundStyle(AppTheme.accent)
+                        .contentTransition(.numericText())
+                        .animation(.snappy, value: value)
                 }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(AppTheme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             case .failure(let error):
                 Text(error.localizedDescription)
                     .font(.footnote)
                     .foregroundStyle(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
 
             DisclosureGroup("可用变量与函数") {

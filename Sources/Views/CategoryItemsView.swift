@@ -66,6 +66,7 @@ struct ItemCardRow: View {
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)
                 ItemMetaTags(item: item)
+                ItemCostRows(item: item)
             }
 
             Spacer(minLength: 0)

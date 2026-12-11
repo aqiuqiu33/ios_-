@@ -83,3 +83,54 @@ struct PrimaryButton: View {
         .disabled(!isEnabled)
     }
 }
+
+/// 轮盘选择弹层：点开一行 → 底部弹出滚轮 → 完成
+struct WheelSheet<Content: View>: View {
+    private let title: String
+    private let content: Content
+
+    @Environment(\.dismiss) private var dismiss
+
+    init(title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        NavigationStack {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(AppTheme.page)
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("完成") { dismiss() }
+                    }
+                }
+        }
+        .presentationDetents([.height(340)])
+    }
+}
+
+/// 按下时整体缩一下，给保存这类主按钮一点手感
+struct PressScaleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
+extension View {
+    /// 输入框统一外观：内嵌底色，聚焦时描一圈主题色
+    func editorField(_ isFocused: Bool) -> some View {
+        padding(12)
+            .background(AppTheme.inner, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(isFocused ? AppTheme.accent : Color.clear, lineWidth: 1.5)
+            }
+            .animation(.easeOut(duration: 0.18), value: isFocused)
+    }
+}
