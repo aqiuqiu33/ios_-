@@ -6,3 +6,9 @@ build/
 xcuserdata/
 vibe_images/
 *.log
+
+# xtool (Linux 构建) 的产物
+/xtool
+/.build
+/.bsp
+/Packages
